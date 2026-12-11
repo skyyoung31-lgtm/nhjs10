@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#fff8ec">
 <title>진서의 전자기기 공방</title>
+<meta name="claude:search" content="전자기기를 꾸며 만드는 어린이용 공방 앱이다. 부품을 끌어다 놓아 도안을 만들고 3D로 보고 인쇄용 파일을 받는다. 밝은 색의 큰 버튼 화면이며 전자기기 만들기, 도안 공방이라고도 부를 수 있다.">
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
 <script>/**
  * @license
@@ -90,7 +91,7 @@ input[type=range]{width:100%}
 .hintbox{background:#fff8e1;border-radius:14px;padding:10px 12px;font-size:16px;line-height:1.5;color:#7a6a50}
 /* 보기 */
 .vw{position:absolute;inset:0;display:grid;grid-template-columns:1fr 340px}
-.stage3d{position:relative;min-width:0;min-height:0;background:radial-gradient(circle at 50% 40%,#ffffff,#efe6d8);touch-action:none;cursor:grab}
+.stage3d{position:relative;min-width:0;min-height:0;background:radial-gradient(circle at 50% 38%,#ffffff 0%,#f2ece1 60%,#dfd5c5 100%);touch-action:none;cursor:grab}
 .stage3d canvas{display:block;width:100%;height:100%}
 .vbar{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:6px;background:#fffc;border-radius:16px;padding:6px;box-shadow:0 3px 10px #0001;flex-wrap:wrap;justify-content:center}
 .vbar button{border:none;background:var(--soft);border-radius:12px;padding:8px 12px;font-size:17px}
@@ -182,7 +183,7 @@ h4 small{font-size:13px;color:#b0a594}
   html,body{height:auto!important;overflow:visible!important;background:#fff}
   #app,.ov,#confetti,#toast{display:none!important}
   #printArea{display:block}
-  #printArea,#printArea *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 
 /* ---- 기본: 캔버스+도구 ---- */
@@ -304,7 +305,7 @@ function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');cl
 
 /* ================= 저장 ================= */
 const KEY='jinseo-studio-v2';
-const APP_VER='2026.11.20-2';
+const APP_VER='2026.12.11-v7-samecolor';
 const CFG=/*CFG*/{}/*CFG*/;
 let db={projects:[],name:'진서',sound:true};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.projects))db={...db,...s}}catch(e){}
@@ -427,11 +428,42 @@ function tbNeed(p){const fs=p.fs||5;return r2(wrapText(p.t,p.w-fs*.9,fs).length*
 function autoFit(p,exact){if(p.type!=='tbox')return;if(p.v){const n=tbNeedW(p);if(exact||p.w<n)p.w=n;return}const n=tbNeed(p);if(exact||p.h<n)p.h=n}
 function speak(t){const s=db.sound;db.sound=true;say(t);db.sound=s}
 function T(t,size,fill,font=FONT,extra=''){return `<text x="0" y="0" font-size="${size}" fill="${fill}" text-anchor="middle" dominant-baseline="central" font-family="${font}" ${extra}>${esc(t)}</text>`}
+
+const MATS=[['plastic','🧸 플라스틱'],['metal','🔩 반짝 금속'],['glass','🪟 투명 유리']];
+function matName(m){return(MATS.find(x=>x[0]===m)||MATS[0])[1]}
+function matRow(attr,cur){cur=cur||'plastic';return `<div class="acts matrow">${MATS.map(([k,lb])=>`<button ${attr}="${k}" class="${cur===k?'on':''}" style="${cur===k?'background:#ffe1cf;border-color:#ff7a3d':''}">${lb}</button>`).join('')}</div>`}
+function shadeCol(h,amt){if(!h||h[0]!=='#'||h.length<7)return h;const n=parseInt(h.slice(1,7),16),al=h.slice(7)||'';
+  const f=v=>clamp(Math.round(v+amt*255),0,255).toString(16).padStart(2,'0');
+  return '#'+f(n>>16)+f((n>>8)&255)+f(n&255)+al}
+let REAL_MODE=true;
 function partInner(p,pre){const w=p.w,h=p.h,x=-w/2,y=-h/2,c=p.c,m=Math.min(w,h),R=m/2;
   const rr=v=>Math.max(0,Math.min(v??0,w/2,h/2));const con=col=>lum(col)>.6?'#2b2b2e':'#ffffff';
+  const uid0=`${pre}_${p.id}`;
   switch(p.type){
-  case'rect':return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rr(p.r)}" fill="${c}"/>`;
-  case'ellipse':return `<ellipse rx="${w/2}" ry="${h/2}" fill="${c}"/>`;
+  case'rect':{
+    if(!REAL_MODE)return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rr(p.r)}" fill="${c}"/>`;
+    const rad=rr(p.r),mt=p.mat||'plastic';
+    if(mt==='metal'){
+      return `<defs><linearGradient id="${uid0}rc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${shadeCol(c,.28)}"/><stop offset=".35" stop-color="${c}"/><stop offset=".65" stop-color="${shadeCol(c,-.22)}"/><stop offset="1" stop-color="${shadeCol(c,.22)}"/></linearGradient></defs><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rad}" fill="url(#${uid0}rc)" stroke="#00000055" stroke-width="${Math.min(.4,m*.022)}"/>`;
+    }
+    if(mt==='glass'){
+      return `<defs><linearGradient id="${uid0}rc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${shadeCol(c,.2)}"/><stop offset="1" stop-color="${shadeCol(c,-.15)}"/></linearGradient></defs><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rad}" fill="url(#${uid0}rc)" fill-opacity=".68" stroke="#ffffffaa" stroke-width="${Math.min(.45,m*.025)}"/><path d="M${x+w*.14} ${y+h} L${x+w*.44} ${y} H${x+w*.56} L${x+w*.26} ${y+h}Z" fill="#fff" opacity=".36"/>`;
+    }
+    const hi=shadeCol(c,.12),lo=shadeCol(c,-.14),bd=lum(c)>.75?'#00000028':'#00000044';
+    return `<defs><linearGradient id="${uid0}rc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${hi}"/><stop offset="1" stop-color="${lo}"/></linearGradient></defs><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rad}" fill="url(#${uid0}rc)" stroke="${bd}" stroke-width="${Math.min(.35,m*.02)}"/>`;
+  }
+  case'ellipse':{
+    if(!REAL_MODE)return `<ellipse rx="${w/2}" ry="${h/2}" fill="${c}"/>`;
+    const mt=p.mat||'plastic';
+    if(mt==='metal'){
+      return `<defs><linearGradient id="${uid0}el" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${shadeCol(c,.3)}"/><stop offset=".45" stop-color="${c}"/><stop offset=".75" stop-color="${shadeCol(c,-.25)}"/><stop offset="1" stop-color="${shadeCol(c,.25)}"/></linearGradient></defs><ellipse rx="${w/2}" ry="${h/2}" fill="url(#${uid0}el)" stroke="#00000055" stroke-width="${Math.min(.4,m*.02)}"/>`;
+    }
+    if(mt==='glass'){
+      return `<ellipse rx="${w/2}" ry="${h/2}" fill="${c}" fill-opacity=".65" stroke="#ffffffaa" stroke-width="${Math.min(.45,m*.025)}"/><ellipse cx="${-w*.16}" cy="${-h*.16}" rx="${w*.18}" ry="${h*.12}" transform="rotate(-30 ${-w*.16} ${-h*.16})" fill="#fff" opacity=".55"/>`;
+    }
+    const hi=shadeCol(c,.14),lo=shadeCol(c,-.16);
+    return `<defs><radialGradient id="${uid0}el" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="${hi}"/><stop offset="70%" stop-color="${c}"/><stop offset="100%" stop-color="${lo}"/></radialGradient></defs><ellipse rx="${w/2}" ry="${h/2}" fill="url(#${uid0}el)"/>`;
+  }
   case'tri':return `<polygon points="0,${y} ${-x},${-y} ${x},${-y}" fill="${c}"/>`;
   case'line':return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${m/2}" fill="${c}"/>`;
   case'text':return T(p.t,fitFont(p.t,w,h,.9),c);
@@ -445,23 +477,110 @@ function partInner(p,pre){const w=p.w,h=p.h,x=-w/2,y=-h/2,c=p.c,m=Math.min(w,h),
   case'icon':return /\p{Extended_Pictographic}/u.test(p.e)?`<text x="0" y="0" font-size="${m*.86}" text-anchor="middle" dominant-baseline="central" font-family="${EMOF}">${esc(p.e)}</text>`:T(p.e,fitFont(p.e,w,h,.85),'#2b2b2e');
   case'power':{const a=R*.62,sw=R*.2;return `<path d="M${-a*.7} ${-a*.55} A${a} ${a} 0 1 0 ${a*.7} ${-a*.55}" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linecap="round"/><line x1="0" y1="${-a*1.1}" x2="0" y2="${-a*.1}" stroke="${c}" stroke-width="${sw}" stroke-linecap="round"/>`}
   case'panel':{const id=`${pre}p${p.id}`;return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="${w>h*1.6?0:.25}" y2="1"><stop offset="0" stop-color="${c}"/><stop offset="1" stop-color="${p.c2||c}"/></linearGradient></defs><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rr(p.r)}" fill="url(#${id})"/>`}
-  case'screen':{const id=`${pre}g${p.id}`;return `<defs><linearGradient id="${id}" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="${c}"/><stop offset="1" stop-color="${p.c2}"/></linearGradient></defs><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rr(p.r)}" fill="url(#${id})"/><path d="M${x+rr(p.r)} ${y} H${x+w*.55} L${x+w*.25} ${y+h} H${x+rr(p.r)}" fill="#fff" opacity=".06"/>`}
-  case'led':return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rr(p.r)}" fill="${p.c2}"/>`+T(p.t,fitFont(p.t,w,h,.72),c,'Courier New, monospace',`font-weight="bold"`);
-  case'app':{const s=m;return `<rect x="${-s/2}" y="${-s/2}" width="${s}" height="${s}" rx="${s*.24}" fill="${c}" stroke="#00000022" stroke-width="${s*.02}"/>${/\p{Extended_Pictographic}/u.test(p.e)?`<text x="0" y="0" font-size="${s*.56}" text-anchor="middle" dominant-baseline="central" font-family="${EMOF}">${esc(p.e)}</text>`:T(p.e,fitFont(p.e,s*.8,s*.8,.62),con(c))}`+(p.t?`<g transform="translate(0 ${s/2+s*.24})">${T(p.t,s*.22,'#fff',FONT,`stroke="#00000088" stroke-width="${s*.035}" paint-order="stroke"`)}</g>`:'')}
-  case'btnc':return `<ellipse rx="${w/2}" ry="${h/2}" fill="${c}" stroke="#00000044" stroke-width="${m*.05}"/><ellipse cy="${-h*.06}" rx="${w*.4}" ry="${h*.38}" fill="#fff" opacity=".12"/>`+(p.t?T(p.t,fitFont(p.t,w*.8,h*.8,.75),con(c),EMOF):'');
-  case'btnr':return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rr(p.r)}" fill="${c}" stroke="#00000044" stroke-width="${m*.05}"/><rect x="${x+m*.08}" y="${y+m*.06}" width="${w-m*.16}" height="${h*.45}" rx="${rr(p.r)*.8}" fill="#fff" opacity=".1"/>`+(p.t?T(p.t,fitFont(p.t,w*.85,h*.85,.7),con(c),EMOF):'');
-  case'key':return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rr(p.r)}" fill="${c}" stroke="#00000033" stroke-width="${m*.04}"/><rect x="${x+m*.07}" y="${y+m*.05}" width="${w-m*.14}" height="${h-m*.18}" rx="${rr(p.r)*.8}" fill="#fff" opacity="${lum(c)>.6?.5:.08}"/>`+(p.t?`<g transform="translate(0 ${-m*.05})">${T(p.t,fitFont(p.t,w*.8,h*.8,.5),con(c),EMOF)}</g>`:'');
-  case'toggle':{const v=w>=h;return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${m/2}" fill="${c}" stroke="#00000044" stroke-width="${m*.06}"/><circle cx="${v?w/4:0}" cy="${v?0:-h/4}" r="${m*.38}" fill="#fff"/>`}
-  case'dial':{let t='';for(let i=0;i<12;i++){const a=i*30;t+=`<line x1="0" y1="${-R*.86}" x2="0" y2="${-R*.97}" stroke="#00000066" stroke-width="${R*.05}" transform="rotate(${a})"/>`}
-    return `<g transform="scale(${w/m} ${h/m})"><circle r="${R}" fill="${c}" stroke="#00000044" stroke-width="${R*.05}"/>${t}<circle r="${R*.72}" fill="${c}" stroke="#00000033" stroke-width="${R*.04}"/><circle r="${R*.62}" fill="#fff" opacity=".15"/><line x1="0" y1="${-R*.15}" x2="0" y2="${-R*.62}" stroke="#2b2b2e" stroke-width="${R*.09}" stroke-linecap="round"/></g>`}
-  case'lens':return `<g transform="scale(${w/m} ${h/m})"><circle r="${R}" fill="${c}" stroke="#777" stroke-width="${R*.1}"/><circle r="${R*.62}" fill="#0b1a33"/><circle r="${R*.3}" fill="#13284d"/><circle cx="${-R*.25}" cy="${-R*.25}" r="${R*.16}" fill="#fff" opacity=".7"/></g>`;
+  case'screen':{const id=`${pre}g${p.id}`,rad=rr(p.r);
+    if(!REAL_MODE)return `<defs><linearGradient id="${id}" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="${c}"/><stop offset="1" stop-color="${p.c2}"/></linearGradient></defs><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rad}" fill="url(#${id})"/><path d="M${x+rad} ${y} H${x+w*.55} L${x+w*.25} ${y+h} H${x+rad}" fill="#fff" opacity=".06"/>`;
+    const bw=Math.min(1.4,m*.022);
+    return `<defs><linearGradient id="${id}" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="${c}"/><stop offset="1" stop-color="${p.c2}"/></linearGradient><linearGradient id="${id}gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".45" stop-color="#fff" stop-opacity=".04"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>`
+      +`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rad}" fill="url(#${id})" stroke="#0b0c10" stroke-width="${bw}"/>`
+      +`<path d="M${x+rad} ${y} H${x+w*.68} L${x+w*.22} ${y+h} H${x+rad} Q${x} ${y+h} ${x} ${y+h-rad} V${y+rad} Q${x} ${y} ${x+rad} ${y}Z" fill="url(#${id}gl)"/>`
+      +`<rect x="${x+bw*.4}" y="${y+bw*.4}" width="${Math.max(.1,w-bw*.8)}" height="${Math.max(.1,h-bw*.8)}" rx="${Math.max(0,rad-bw*.3)}" fill="none" stroke="#ffffff33" stroke-width="${bw*.45}"/>`;
+  }
+  case'led':{
+    if(!REAL_MODE)return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rr(p.r)}" fill="${p.c2}"/>`+T(p.t,fitFont(p.t,w,h,.72),c,'Courier New, monospace',`font-weight="bold"`);
+    const rad=rr(p.r),bw=Math.min(1.2,m*.08);
+    return `<defs><linearGradient id="${uid0}ld" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shadeCol(p.c2,-.25)}"/><stop offset="1" stop-color="${shadeCol(p.c2,.08)}"/></linearGradient></defs>`
+      +`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rad}" fill="url(#${uid0}ld)" stroke="#00000088" stroke-width="${bw}"/>`
+      +`<rect x="${x+bw}" y="${y+bw}" width="${Math.max(.1,w-2*bw)}" height="${Math.max(.1,h*.38)}" rx="${Math.max(0,rad-bw)}" fill="#fff" opacity=".08"/>`
+      +T(p.t,fitFont(p.t,w,h,.72),c,'Courier New, monospace',`font-weight="bold" opacity=".32" stroke="${c}" stroke-width="${m*.04}"`)
+      +T(p.t,fitFont(p.t,w,h,.72),c,'Courier New, monospace',`font-weight="bold"`);
+  }
+  case'app':{const s=m,hi=shadeCol(c,.18),lo=shadeCol(c,-.16);
+    const bg=REAL_MODE?`<defs><linearGradient id="${uid0}ap" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${hi}"/><stop offset="1" stop-color="${lo}"/></linearGradient></defs><rect x="${-s/2}" y="${-s/2}" width="${s}" height="${s}" rx="${s*.24}" fill="url(#${uid0}ap)" stroke="#00000033" stroke-width="${s*.025}"/><rect x="${-s*.46}" y="${-s*.46}" width="${s*.92}" height="${s*.42}" rx="${s*.2}" fill="#fff" opacity=".18"/>`:`<rect x="${-s/2}" y="${-s/2}" width="${s}" height="${s}" rx="${s*.24}" fill="${c}" stroke="#00000022" stroke-width="${s*.02}"/>`;
+    return bg+`${/\p{Extended_Pictographic}/u.test(p.e)?`<text x="0" y="0" font-size="${s*.56}" text-anchor="middle" dominant-baseline="central" font-family="${EMOF}">${esc(p.e)}</text>`:T(p.e,fitFont(p.e,s*.8,s*.8,.62),con(c))}`+(p.t?`<g transform="translate(0 ${s/2+s*.24})">${T(p.t,s*.22,'#fff',FONT,`stroke="#00000088" stroke-width="${s*.035}" paint-order="stroke"`)}</g>`:'')}
+  case'btnc':{
+    if(!REAL_MODE)return `<ellipse rx="${w/2}" ry="${h/2}" fill="${c}" stroke="#00000044" stroke-width="${m*.05}"/><ellipse cy="${-h*.06}" rx="${w*.4}" ry="${h*.38}" fill="#fff" opacity=".12"/>`+(p.t?T(p.t,fitFont(p.t,w*.8,h*.8,.75),con(c),EMOF):'');
+    const mt=p.mat||'plastic',hi=shadeCol(c,mt==='metal'?.34:.22),lo=shadeCol(c,mt==='metal'?-.28:-.22);
+    const grad=mt==='metal'
+      ?`<linearGradient id="${uid0}bc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${hi}"/><stop offset=".4" stop-color="${c}"/><stop offset=".7" stop-color="${lo}"/><stop offset="1" stop-color="${hi}"/></linearGradient>`
+      :`<radialGradient id="${uid0}bc" cx="35%" cy="28%" r="72%"><stop offset="0" stop-color="${hi}"/><stop offset="65%" stop-color="${c}"/><stop offset="100%" stop-color="${lo}"/></radialGradient>`;
+    return `<defs>${grad}</defs>`
+      +`<ellipse cy="${h*.04}" rx="${w*.51}" ry="${h*.51}" fill="#00000044"/>`
+      +`<ellipse rx="${w/2}" ry="${h/2}" fill="url(#${uid0}bc)" stroke="${mt==='glass'?'#ffffffcc':'#00000066'}" stroke-width="${m*.045}"/>`
+      +(mt==='glass'?`<ellipse cx="${-w*.15}" cy="${-h*.15}" rx="${w*.22}" ry="${h*.14}" transform="rotate(-30 ${-w*.15} ${-h*.15})" fill="#fff" opacity=".55"/>`:`<ellipse rx="${w*.43}" ry="${h*.43}" fill="none" stroke="#ffffff44" stroke-width="${m*.025}"/>`)
+      +(p.t?T(p.t,fitFont(p.t,w*.8,h*.8,.75),con(c),EMOF):'');
+  }
+  case'btnr':{
+    if(!REAL_MODE)return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rr(p.r)}" fill="${c}" stroke="#00000044" stroke-width="${m*.05}"/><rect x="${x+m*.08}" y="${y+m*.06}" width="${w-m*.16}" height="${h*.45}" rx="${rr(p.r)*.8}" fill="#fff" opacity=".1"/>`+(p.t?T(p.t,fitFont(p.t,w*.85,h*.85,.7),con(c),EMOF):'');
+    const rad=rr(p.r),mt=p.mat||'plastic',hi=shadeCol(c,mt==='metal'?.32:.2),lo=shadeCol(c,mt==='metal'?-.26:-.2);
+    return `<defs><linearGradient id="${uid0}br" x1="0" y1="0" x2="${mt==='metal'?1:0}" y2="1"><stop offset="0" stop-color="${hi}"/><stop offset="50%" stop-color="${c}"/><stop offset="100%" stop-color="${lo}"/></linearGradient></defs>`
+      +`<rect x="${x}" y="${y+m*.05}" width="${w}" height="${h}" rx="${rad}" fill="#00000044"/>`
+      +`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rad}" fill="url(#${uid0}br)" stroke="${mt==='glass'?'#ffffffcc':'#00000066'}" stroke-width="${m*.045}"/>`
+      +(mt==='glass'?`<path d="M${x+w*.15} ${y+h} L${x+w*.45} ${y} H${x+w*.58} L${x+w*.28} ${y+h}Z" fill="#fff" opacity=".42"/>`:`<rect x="${x+m*.06}" y="${y+m*.05}" width="${Math.max(.1,w-m*.12)}" height="${Math.max(.1,h-m*.1)}" rx="${Math.max(0,rad-m*.04)}" fill="none" stroke="#ffffff44" stroke-width="${m*.022}"/>`)
+      +(p.t?T(p.t,fitFont(p.t,w*.85,h*.85,.7),con(c),EMOF):'');
+  }
+  case'key':{
+    if(!REAL_MODE)return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rr(p.r)}" fill="${c}" stroke="#00000033" stroke-width="${m*.04}"/><rect x="${x+m*.07}" y="${y+m*.05}" width="${w-m*.14}" height="${h-m*.18}" rx="${rr(p.r)*.8}" fill="#fff" opacity="${lum(c)>.6?.5:.08}"/>`+(p.t?`<g transform="translate(0 ${-m*.05})">${T(p.t,fitFont(p.t,w*.8,h*.8,.5),con(c),EMOF)}</g>`:'');
+    const rad=rr(p.r),side=shadeCol(c,-.22),top=shadeCol(c,.12);
+    return `<rect x="${x}" y="${y+m*.05}" width="${w}" height="${h}" rx="${rad}" fill="#00000044"/>`
+      +`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rad}" fill="${side}" stroke="#00000055" stroke-width="${m*.035}"/>`
+      +`<rect x="${x+m*.07}" y="${y+m*.04}" width="${Math.max(.1,w-m*.14)}" height="${Math.max(.1,h-m*.16)}" rx="${Math.max(0,rad*.8)}" fill="${top}" stroke="#ffffff44" stroke-width="${m*.02}"/>`
+      +(p.t?`<g transform="translate(0 ${-m*.04})">${T(p.t,fitFont(p.t,w*.8,h*.8,.5),con(c),EMOF)}</g>`:'');
+  }
+  case'toggle':{const v=w>=h;
+    if(!REAL_MODE)return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${m/2}" fill="${c}" stroke="#00000044" stroke-width="${m*.06}"/><circle cx="${v?w/4:0}" cy="${v?0:-h/4}" r="${m*.38}" fill="#fff"/>`;
+    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${m/2}" fill="${shadeCol(c,-.15)}" stroke="#00000066" stroke-width="${m*.05}"/>`
+      +`<circle cx="${v?w/4:0}" cy="${(v?0:-h/4)+m*.05}" r="${m*.38}" fill="#00000044"/>`
+      +`<circle cx="${v?w/4:0}" cy="${v?0:-h/4}" r="${m*.38}" fill="#ffffff" stroke="#00000033" stroke-width="${m*.025}"/>`;
+  }
+  case'dial':{let t='';for(let i=0;i<12;i++){const a=i*30;t+=`<line x1="0" y1="${-R*.84}" x2="0" y2="${-R*.96}" stroke="#00000077" stroke-width="${R*.045}" transform="rotate(${a})"/>`}
+    if(!REAL_MODE)return `<g transform="scale(${w/m} ${h/m})"><circle r="${R}" fill="${c}" stroke="#00000044" stroke-width="${R*.05}"/>${t}<circle r="${R*.72}" fill="${c}" stroke="#00000033" stroke-width="${R*.04}"/><circle r="${R*.62}" fill="#fff" opacity=".15"/><line x1="0" y1="${-R*.15}" x2="0" y2="${-R*.62}" stroke="#2b2b2e" stroke-width="${R*.09}" stroke-linecap="round"/></g>`;
+    const hi=shadeCol(c,.25),lo=shadeCol(c,-.25);
+    return `<defs><linearGradient id="${uid0}dl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${hi}"/><stop offset="45%" stop-color="${c}"/><stop offset="70%" stop-color="${lo}"/><stop offset="100%" stop-color="${hi}"/></linearGradient></defs>`
+      +`<g transform="scale(${w/m} ${h/m})"><circle cy="${R*.05}" r="${R}" fill="#00000044"/><circle r="${R}" fill="url(#${uid0}dl)" stroke="#00000066" stroke-width="${R*.045}"/>${t}<circle r="${R*.74}" fill="${lo}"/><circle r="${R*.7}" fill="url(#${uid0}dl)" stroke="#ffffff55" stroke-width="${R*.025}"/><line x1="0" y1="${-R*.15}" x2="0" y2="${-R*.62}" stroke="#ff5e3a" stroke-width="${R*.09}" stroke-linecap="round"/></g>`;
+  }
+  case'lens':{
+    if(!REAL_MODE)return `<g transform="scale(${w/m} ${h/m})"><circle r="${R}" fill="${c}" stroke="#777" stroke-width="${R*.1}"/><circle r="${R*.62}" fill="#0b1a33"/><circle r="${R*.3}" fill="#13284d"/><circle cx="${-R*.25}" cy="${-R*.25}" r="${R*.16}" fill="#fff" opacity=".7"/></g>`;
+    return `<defs><linearGradient id="${uid0}bz" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e2e4ea"/><stop offset="45%" stop-color="#6c707a"/><stop offset="75%" stop-color="#2c2e35"/><stop offset="100%" stop-color="#cfd2da"/></linearGradient><radialGradient id="${uid0}gl" cx="38%" cy="35%" r="65%"><stop offset="0" stop-color="#2858a8"/><stop offset="45%" stop-color="#0d2248"/><stop offset="85%" stop-color="#050b18"/><stop offset="100%" stop-color="#183668"/></radialGradient></defs>`
+      +`<g transform="scale(${w/m} ${h/m})">`
+      +`<circle cy="${R*.04}" r="${R*1.02}" fill="#00000055"/>`
+      +`<circle r="${R}" fill="url(#${uid0}bz)" stroke="#111" stroke-width="${R*.03}"/>`
+      +`<circle r="${R*.84}" fill="${c}"/>`
+      +`<circle r="${R*.74}" fill="none" stroke="#3a3d46" stroke-width="${R*.03}"/>`
+      +`<circle r="${R*.64}" fill="url(#${uid0}gl)" stroke="#000" stroke-width="${R*.04}"/>`
+      +`<circle r="${R*.36}" fill="#050b16" stroke="#2c5aa8" stroke-width="${R*.025}"/>`
+      +`<circle r="${R*.18}" fill="#0a162c"/>`
+      +`<ellipse cx="${-R*.26}" cy="${-R*.28}" rx="${R*.18}" ry="${R*.11}" transform="rotate(-35 ${-R*.26} ${-R*.28})" fill="#ffffff" opacity=".82"/>`
+      +`<circle cx="${R*.22}" cy="${R*.24}" r="${R*.07}" fill="#64d2ff" opacity=".65"/>`
+      +`</g>`;
+  }
   case'speaker':{const s=Math.max(.8,Math.min(2.2,m*.45)),cols=Math.max(1,Math.floor(w/s)),rows=Math.max(1,Math.floor(h/s));let g='';
-    for(let i=0;i<cols;i++)for(let j=0;j<rows;j++)g+=`<circle cx="${x+(i+.5)*w/cols}" cy="${y+(j+.5)*h/rows}" r="${s*.28}"/>`;return `<g fill="${c}" opacity=".6">${g}</g>`}
+    for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){const cx=x+(i+.5)*w/cols,cy=y+(j+.5)*h/rows;
+      if(REAL_MODE)g+=`<circle cx="${cx}" cy="${cy+s*.06}" r="${s*.3}" fill="#ffffff33"/><circle cx="${cx}" cy="${cy}" r="${s*.28}" fill="${c}"/>`;
+      else g+=`<circle cx="${cx}" cy="${cy}" r="${s*.28}"/>`}
+    return REAL_MODE?`<g opacity=".82">${g}</g>`:`<g fill="${c}" opacity=".6">${g}</g>`}
   case'vent':{const v=w>=h,n=Math.max(1,Math.floor((v?w:h)/3));let g='';
-    for(let i=0;i<n;i++){const t=(i+.5)/n;g+=v?`<rect x="${x+t*w-.6}" y="${y}" width="1.2" height="${h}" rx=".6"/>`:`<rect x="${x}" y="${y+t*h-.6}" width="${w}" height="1.2" rx=".6"/>`}return `<g fill="${c}" opacity=".55">${g}</g>`}
-  case'port':return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${m/2}" fill="${c}"/><rect x="${x+w*.18}" y="${-m*.12}" width="${w*.64}" height="${m*.24}" rx="${m*.12}" fill="#666"/>`;
-  case'light':return `<ellipse rx="${w*.7}" ry="${h*.7}" fill="${c}" opacity=".3"/><ellipse rx="${w/2}" ry="${h/2}" fill="${c}"/><ellipse cx="${-w*.15}" cy="${-h*.15}" rx="${w*.15}" ry="${h*.15}" fill="#fff" opacity=".7"/>`;
-  case'handle':return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${m/2}" fill="${c}" stroke="#00000033" stroke-width="${m*.06}"/><rect x="${w>=h?x+m*.4:x+w*.18}" y="${w>=h?y+h*.18:y+m*.4}" width="${w>=h?w-m*.8:w*.2}" height="${w>=h?h*.2:h-m*.8}" rx="${m*.1}" fill="#fff" opacity=".5"/>`;
+    for(let i=0;i<n;i++){const t=(i+.5)/n;
+      if(REAL_MODE)g+=v?`<rect x="${x+t*w-.6}" y="${y+.25}" width="1.2" height="${h}" rx=".6" fill="#ffffff33"/><rect x="${x+t*w-.6}" y="${y}" width="1.2" height="${h}" rx=".6" fill="${c}"/>`:`<rect x="${x}" y="${y+t*h-.35}" width="${w}" height="1.2" rx=".6" fill="#ffffff33"/><rect x="${x}" y="${y+t*h-.6}" width="${w}" height="1.2" rx=".6" fill="${c}"/>`;
+      else g+=v?`<rect x="${x+t*w-.6}" y="${y}" width="1.2" height="${h}" rx=".6"/>`:`<rect x="${x}" y="${y+t*h-.6}" width="${w}" height="1.2" rx=".6"/>`}
+    return REAL_MODE?`<g opacity=".78">${g}</g>`:`<g fill="${c}" opacity=".55">${g}</g>`}
+  case'port':{
+    if(!REAL_MODE)return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${m/2}" fill="${c}"/><rect x="${x+w*.18}" y="${-m*.12}" width="${w*.64}" height="${m*.24}" rx="${m*.12}" fill="#666"/>`;
+    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${m/2}" fill="${c}" stroke="#b8bcc4" stroke-width="${m*.12}"/><rect x="${x+w*.16}" y="${-m*.12}" width="${w*.68}" height="${m*.24}" rx="${m*.1}" fill="#8e929a"/>`;
+  }
+  case'light':{
+    if(!REAL_MODE)return `<ellipse rx="${w*.7}" ry="${h*.7}" fill="${c}" opacity=".3"/><ellipse rx="${w/2}" ry="${h/2}" fill="${c}"/><ellipse cx="${-w*.15}" cy="${-h*.15}" rx="${w*.15}" ry="${h*.15}" fill="#fff" opacity=".7"/>`;
+    return `<defs><radialGradient id="${uid0}lt"><stop offset="0" stop-color="#ffffff"/><stop offset="40%" stop-color="${c}"/><stop offset="100%" stop-color="${c}" stop-opacity="0"/></radialGradient></defs>`
+      +`<ellipse rx="${w*.95}" ry="${h*.95}" fill="url(#${uid0}lt)" opacity=".65"/>`
+      +`<ellipse rx="${w/2}" ry="${h/2}" fill="${c}" stroke="#00000044" stroke-width="${m*.06}"/>`
+      +`<ellipse cx="${-w*.14}" cy="${-h*.14}" rx="${w*.16}" ry="${h*.16}" fill="#fff" opacity=".85"/>`;
+  }
+  case'handle':{
+    if(!REAL_MODE)return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${m/2}" fill="${c}" stroke="#00000033" stroke-width="${m*.06}"/><rect x="${w>=h?x+m*.4:x+w*.18}" y="${w>=h?y+h*.18:y+m*.4}" width="${w>=h?w-m*.8:w*.2}" height="${w>=h?h*.2:h-m*.8}" rx="${m*.1}" fill="#fff" opacity=".5"/>`;
+    const hi=shadeCol(c,.25),lo=shadeCol(c,-.25);
+    return `<defs><linearGradient id="${uid0}hd" x1="0" y1="0" x2="${w>=h?0:1}" y2="${w>=h?1:0}"><stop offset="0" stop-color="${hi}"/><stop offset="50%" stop-color="${c}"/><stop offset="100%" stop-color="${lo}"/></linearGradient></defs>`
+      +`<rect x="${x}" y="${y+m*.06}" width="${w}" height="${h}" rx="${m/2}" fill="#00000044"/>`
+      +`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${m/2}" fill="url(#${uid0}hd)" stroke="#00000055" stroke-width="${m*.05}"/>`;
+  }
   case'seam':return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rr(p.r)}" fill="none" stroke="${c}" stroke-width="${Math.max(.3,m*.012)}"/>`;
   case'fan':{let g='';for(const a of [0,120,240])g+=`<path d="M0 0 C ${R*.55} ${-R*.25}, ${R*.55} ${-R*.9}, ${R*.05} ${-R*.98} C ${-R*.3} ${-R*.75}, ${-R*.25} ${-R*.3}, 0 0Z" fill="${c}" transform="rotate(${a})" opacity=".92"/>`;
     return `<g transform="scale(${w/m} ${h/m})">${g}<circle r="${R*.18}" fill="#e6e6ec" stroke="#00000033" stroke-width="${R*.02}"/></g>`}
@@ -471,27 +590,45 @@ function partInner(p,pre){const w=p.w,h=p.h,x=-w/2,y=-h/2,c=p.c,m=Math.min(w,h),
   case'batt':{const bw=w*.88,sw=m*.12;return `<rect x="${x+sw/2}" y="${y+sw/2}" width="${bw-sw}" height="${h-sw}" rx="${h*.25}" fill="none" stroke="${c}" stroke-width="${sw}"/><rect x="${x+bw}" y="${-h*.2}" width="${w*.1}" height="${h*.4}" rx="${w*.03}" fill="${c}"/><rect x="${x+sw*1.6}" y="${y+sw*1.6}" width="${(bw-sw*3.2)*.7}" height="${h-sw*3.2}" rx="${h*.12}" fill="${c}"/>`}
   case'signal':{let g='';const bw=w/4;for(let i=0;i<4;i++){const bh=h*(i+1)/4;g+=`<rect x="${x+i*bw+bw*.15}" y="${-y-bh}" width="${bw*.7}" height="${bh}" rx="${bw*.2}" fill="${c}"/>`}return g}
   case'progress':return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h/2}" fill="${p.c2}"/><rect x="${x}" y="${y}" width="${w*.6}" height="${h}" rx="${h/2}" fill="${c}"/>`;
-  case'glass':return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rr(p.r)}" fill="${c}" opacity=".9"/><path d="M${x+w*.12} ${-y} L${x+w*.42} ${y} H${x+w*.54} L${x+w*.24} ${-y}Z" fill="#fff" opacity=".35"/><path d="M${x+w*.5} ${-y} L${x+w*.74} ${y} H${x+w*.8} L${x+w*.56} ${-y}Z" fill="#fff" opacity=".25"/>`;
-  case'slider':return `<rect x="${x}" y="${-h*.15}" width="${w}" height="${h*.3}" rx="${h*.15}" fill="${c}"/><circle cx="${x+w*.35}" cy="0" r="${h/2}" fill="${p.c2}" stroke="#00000044" stroke-width="${m*.06}"/>`;
-  case'knob':return `<g transform="scale(${w/m} ${h/m})"><circle r="${R}" fill="${c}" stroke="#00000044" stroke-width="${R*.08}"/><circle r="${R*.7}" fill="#ffffff" opacity=".25"/><circle cx="${-R*.3}" cy="${-R*.3}" r="${R*.2}" fill="#fff" opacity=".6"/></g>`;
-  case'keypad':{const L='123456789*0#';let g='';const cw=w/3,ch=h/4;for(let i=0;i<12;i++){const cx=x+cw*(i%3)+cw/2,cy=y+ch*Math.floor(i/3)+ch/2;g+=`<rect x="${cx-cw*.42}" y="${cy-ch*.4}" width="${cw*.84}" height="${ch*.8}" rx="${Math.min(cw,ch)*.18}" fill="${c}"/><g transform="translate(${cx} ${cy})">${T(L[i],Math.min(cw,ch)*.45,con(c))}</g>`}return g}
-  case'dpad':{const a=w/3,b=h/3,f=con(c),s2=Math.min(a,b)*.5;return `<path d="M${x+a} ${y}H${x+2*a}V${y+b}H${-x}V${y+2*b}H${x+2*a}V${-y}H${x+a}V${y+2*b}H${x}V${y+b}H${x+a}Z" fill="${c}"/><circle r="${Math.min(a,b)*.32}" fill="#ffffff" opacity=".15"/>`+[[0,y+b/2,'▲'],[0,-y-b/2,'▼'],[x+a/2,0,'◀'],[-x-a/2,0,'▶']].map(([px,py,t])=>`<g transform="translate(${px} ${py})">${T(t,s2,f,FONT,'opacity=".75"')}</g>`).join('')}
-  case'finger':{let g=`<ellipse rx="${w/2}" ry="${h/2}" fill="${c}"/>`;for(let i=1;i<=4;i++)g+=`<path d="M${-w*.1*i} ${h*.12} a${w*.1*i} ${h*.11*i} 0 0 1 ${w*.2*i} 0" fill="none" stroke="#ffffff88" stroke-width="${m*.04}"/>`;return g}
-  case'touchpad':return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rr(p.r)}" fill="${c}" stroke="#00000022" stroke-width="${m*.02}"/>`;
-  case'usb':return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${m*.12}" fill="${c}"/><rect x="${x+w*.12}" y="${y+h*.22}" width="${w*.76}" height="${h*.28}" fill="#9a9aa0"/>`;
-  case'hdmi':return `<path d="M${x} ${y}H${-x}V${y+h*.55}L${-x-w*.12} ${-y}H${x+w*.12}L${x} ${y+h*.55}Z" fill="${c}"/><rect x="${x+w*.18}" y="${y+h*.3}" width="${w*.64}" height="${h*.22}" fill="#9a9aa0"/>`;
-  case'jack':return `<g transform="scale(${w/m} ${h/m})"><circle r="${R}" fill="#9a9aa0"/><circle r="${R*.62}" fill="${c}"/></g>`;
-  case'card':return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${m/2}" fill="${c}"/>`;
-  case'mic':return `<ellipse rx="${w/2}" ry="${h/2}" fill="${c}"/>`;
-  case'plug':return `<rect x="${x+w*.28}" y="${y}" width="${w*.12}" height="${h*.42}" rx="${w*.04}" fill="#c9ccd1"/><rect x="${x+w*.6}" y="${y}" width="${w*.12}" height="${h*.42}" rx="${w*.04}" fill="#c9ccd1"/><rect x="${x}" y="${y+h*.38}" width="${w}" height="${h*.62}" rx="${w*.2}" fill="${c}" stroke="#00000033" stroke-width="${m*.04}"/>`;
+  case'glass':{const rad=rr(p.r);
+    if(!REAL_MODE)return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rad}" fill="${c}" opacity=".9"/><path d="M${x+w*.12} ${-y} L${x+w*.42} ${y} H${x+w*.54} L${x+w*.24} ${-y}Z" fill="#fff" opacity=".35"/><path d="M${x+w*.5} ${-y} L${x+w*.74} ${y} H${x+w*.8} L${x+w*.56} ${-y}Z" fill="#fff" opacity=".25"/>`;
+    return `<defs><linearGradient id="${uid0}gs" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${shadeCol(c,.15)}"/><stop offset="50%" stop-color="${c}"/><stop offset="100%" stop-color="${shadeCol(c,-.18)}"/></linearGradient></defs>`
+      +`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rad}" fill="url(#${uid0}gs)" stroke="#00000055" stroke-width="${Math.min(1,m*.02)}" opacity=".94"/>`
+      +`<path d="M${x+w*.12} ${-y} L${x+w*.42} ${y} H${x+w*.54} L${x+w*.24} ${-y}Z" fill="#fff" opacity=".38"/><path d="M${x+w*.5} ${-y} L${x+w*.74} ${y} H${x+w*.8} L${x+w*.56} ${-y}Z" fill="#fff" opacity=".25"/>`;
+  }
+  case'slider':return `<rect x="${x}" y="${-h*.15}" width="${w}" height="${h*.3}" rx="${h*.15}" fill="${c}"/><circle cx="${x+w*.35}" cy="${REAL_MODE?m*.04:0}" r="${h/2}" fill="#00000033"/><circle cx="${x+w*.35}" cy="0" r="${h/2}" fill="${p.c2}" stroke="#00000055" stroke-width="${m*.06}"/>`;
+  case'knob':{
+    if(!REAL_MODE)return `<g transform="scale(${w/m} ${h/m})"><circle r="${R}" fill="${c}" stroke="#00000044" stroke-width="${R*.08}"/><circle r="${R*.7}" fill="#ffffff" opacity=".25"/><circle cx="${-R*.3}" cy="${-R*.3}" r="${R*.2}" fill="#fff" opacity=".6"/></g>`;
+    const hi=shadeCol(c,.28),lo=shadeCol(c,-.25);
+    return `<defs><radialGradient id="${uid0}kb" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="${hi}"/><stop offset="60%" stop-color="${c}"/><stop offset="100%" stop-color="${lo}"/></radialGradient></defs>`
+      +`<g transform="scale(${w/m} ${h/m})"><circle cy="${R*.06}" r="${R}" fill="#00000044"/><circle r="${R}" fill="url(#${uid0}kb)" stroke="#00000066" stroke-width="${R*.06}"/><circle r="${R*.72}" fill="none" stroke="#ffffff55" stroke-width="${R*.04}"/></g>`;
+  }
+  case'keypad':{const L='123456789*0#';let g='';const cw=w/3,ch=h/4,hi=shadeCol(c,.16),lo=shadeCol(c,-.16);
+    if(REAL_MODE)g+=`<defs><linearGradient id="${uid0}kp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${hi}"/><stop offset="100%" stop-color="${lo}"/></linearGradient></defs>`;
+    for(let i=0;i<12;i++){const cx=x+cw*(i%3)+cw/2,cy=y+ch*Math.floor(i/3)+ch/2,rx=Math.min(cw,ch)*.18;
+      if(REAL_MODE)g+=`<rect x="${cx-cw*.42}" y="${cy-ch*.36}" width="${cw*.84}" height="${ch*.8}" rx="${rx}" fill="#00000044"/><rect x="${cx-cw*.42}" y="${cy-ch*.4}" width="${cw*.84}" height="${ch*.8}" rx="${rx}" fill="url(#${uid0}kp)" stroke="#00000055" stroke-width="${Math.min(cw,ch)*.03}"/>`;
+      else g+=`<rect x="${cx-cw*.42}" y="${cy-ch*.4}" width="${cw*.84}" height="${ch*.8}" rx="${rx}" fill="${c}"/>`;
+      g+=`<g transform="translate(${cx} ${cy})">${T(L[i],Math.min(cw,ch)*.45,con(c))}</g>`}return g}
+  case'dpad':{const a=w/3,b=h/3,f=con(c),s2=Math.min(a,b)*.5,hi=shadeCol(c,.16),lo=shadeCol(c,-.18);
+    const path=`M${x+a} ${y}H${x+2*a}V${y+b}H${-x}V${y+2*b}H${x+2*a}V${-y}H${x+a}V${y+2*b}H${x}V${y+b}H${x+a}Z`;
+    const base=REAL_MODE?`<defs><linearGradient id="${uid0}dp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${hi}"/><stop offset="100%" stop-color="${lo}"/></linearGradient></defs><path d="${path}" transform="translate(0 ${m*.04})" fill="#00000055"/><path d="${path}" fill="url(#${uid0}dp)" stroke="#00000066" stroke-width="${m*.02}"/>`:`<path d="${path}" fill="${c}"/>`;
+    return base+`<circle r="${Math.min(a,b)*.32}" fill="#00000022"/>`+[[0,y+b/2,'▲'],[0,-y-b/2,'▼'],[x+a/2,0,'◀'],[-x-a/2,0,'▶']].map(([px,py,t])=>`<g transform="translate(${px} ${py})">${T(t,s2,f,FONT,'opacity=".75"')}</g>`).join('')}
+  case'finger':{let g=`<ellipse rx="${w/2}" ry="${h/2}" fill="${c}" stroke="#8e8e93" stroke-width="${m*.04}"/>`;for(let i=1;i<=4;i++)g+=`<path d="M${-w*.1*i} ${h*.12} a${w*.1*i} ${h*.11*i} 0 0 1 ${w*.2*i} 0" fill="none" stroke="#ffffff88" stroke-width="${m*.04}"/>`;return g}
+  case'touchpad':return REAL_MODE?`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rr(p.r)}" fill="${c}" stroke="#00000044" stroke-width="${m*.022}"/><rect x="${x+m*.03}" y="${y+m*.03}" width="${Math.max(.1,w-m*.06)}" height="${Math.max(.1,h-m*.06)}" rx="${Math.max(0,rr(p.r)-m*.02)}" fill="none" stroke="#ffffff55" stroke-width="${m*.015}"/>`:`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rr(p.r)}" fill="${c}" stroke="#00000033" stroke-width="${m*.02}"/>`;
+  case'usb':return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${m*.14}" fill="${c}" stroke="#cfd3dc" stroke-width="${m*.1}"/><rect x="${x+w*.12}" y="${y+h*.24}" width="${w*.76}" height="${h*.26}" fill="#a4a8b2"/>${REAL_MODE?`<line x1="${x+w*.18}" y1="${y+h*.72}" x2="${-x-w*.18}" y2="${y+h*.72}" stroke="#d4af37" stroke-width="${m*.08}"/>`:''}`;
+  case'hdmi':return `<path d="M${x} ${y}H${-x}V${y+h*.55}L${-x-w*.12} ${-y}H${x+w*.12}L${x} ${y+h*.55}Z" fill="${c}" stroke="#cfd3dc" stroke-width="${m*.1}"/><rect x="${x+w*.18}" y="${y+h*.3}" width="${w*.64}" height="${h*.22}" fill="#a4a8b2"/>${REAL_MODE?`<line x1="${x+w*.22}" y1="${y+h*.68}" x2="${-x-w*.22}" y2="${y+h*.68}" stroke="#d4af37" stroke-width="${m*.08}"/>`:''}`;
+  case'jack':return `<g transform="scale(${w/m} ${h/m})"><circle r="${R}" fill="#d8dce3" stroke="#00000066" stroke-width="${R*.09}"/><circle r="${R*.76}" fill="#8e939e"/><circle r="${R*.58}" fill="${c}"/></g>`;
+  case'card':return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${m/2}" fill="${c}" stroke="#8e939e" stroke-width="${m*.16}"/>`;
+  case'mic':return REAL_MODE?`<ellipse rx="${w/2}" ry="${h/2}" fill="${c}" stroke="#ffffff55" stroke-width="${m*.12}"/>`:`<ellipse rx="${w/2}" ry="${h/2}" fill="${c}"/>`;
+  case'plug':return `<rect x="${x+w*.28}" y="${y}" width="${w*.12}" height="${h*.42}" rx="${w*.04}" fill="#d8dbe2" stroke="#8e8e93" stroke-width="${w*.015}"/><rect x="${x+w*.6}" y="${y}" width="${w*.12}" height="${h*.42}" rx="${w*.04}" fill="#d8dbe2" stroke="#8e8e93" stroke-width="${w*.015}"/><rect x="${x}" y="${y+h*.38}" width="${w}" height="${h*.62}" rx="${w*.2}" fill="${c}" stroke="#00000044" stroke-width="${m*.04}"/>`;
   case'cable':return `<path d="M${x} 0 C ${x+w*.35} ${y}, ${x+w*.65} ${-y}, ${-x} 0" fill="none" stroke="${c}" stroke-width="${Math.max(.6,m*.12)}" stroke-linecap="round"/>`;
-  case'cam3':{const q=m/2;return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rr(p.r)}" fill="${c}" stroke="#666" stroke-width="${m*.02}"/>`+[[-.24,-.24],[-.24,.24],[.24,0]].map(([a,b])=>`<g transform="translate(${a*w} ${b*h})">${partInner({type:'lens',c:'#1d1d1f',w:m*.38,h:m*.38},pre)}</g>`).join('')+`<circle cx="${w*.26}" cy="${-h*.32}" r="${q*.12}" fill="#fff3c4"/>`}
-  case'sensor':return `<ellipse rx="${w/2}" ry="${h/2}" fill="${c}"/><ellipse rx="${w*.22}" ry="${h*.22}" fill="#5a1a1a"/>`;
-  case'ledbar':{let g='';const n=Math.max(2,Math.round(w/(h*1.6)));for(let i=0;i<n;i++){const cx=x+(i+.5)*w/n;g+=`<circle cx="${cx}" cy="0" r="${h*.62}" fill="${c}" opacity=".3"/><circle cx="${cx}" cy="0" r="${h*.42}" fill="${c}"/>`}return g}
-  case'antenna':{const v=h>=w;return v?`<rect x="${-w*.3}" y="${y+w}" width="${w*.6}" height="${h-w}" rx="${w*.3}" fill="${c}"/><circle cy="${y+w/2}" r="${w/2}" fill="${c}"/>`:`<rect x="${x}" y="${-h*.3}" width="${w-h}" height="${h*.6}" rx="${h*.3}" fill="${c}"/><circle cx="${-x-h/2}" r="${h/2}" fill="${c}"/>`}
-  case'hinge':{let g=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${m*.3}" fill="${c}"/>`;for(let i=1;i<5;i++)g+=`<line x1="${x+w*i/5}" y1="${y}" x2="${x+w*i/5}" y2="${-y}" stroke="#00000055" stroke-width="${m*.06}"/>`;return g}
+  case'cam3':{const q=m/2;return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rr(p.r)}" fill="${c}" stroke="#8e8e93" stroke-width="${m*.025}"/>`+[[-.24,-.24],[-.24,.24],[.24,0]].map(([a,b])=>`<g transform="translate(${a*w} ${b*h})">${partInner({type:'lens',id:p.id+String(a)+String(b),c:'#1d1d1f',w:m*.38,h:m*.38},pre)}</g>`).join('')+`<circle cx="${w*.26}" cy="${-h*.32}" r="${q*.12}" fill="#fff3c4" stroke="#d4b86a" stroke-width="${q*.02}"/>`}
+  case'sensor':return `<ellipse rx="${w/2}" ry="${h/2}" fill="${c}" stroke="#444" stroke-width="${m*.06}"/><ellipse rx="${w*.24}" ry="${h*.24}" fill="#7a1c1c"/>`;
+  case'ledbar':{let g='';const n=Math.max(2,Math.round(w/(h*1.6)));for(let i=0;i<n;i++){const cx=x+(i+.5)*w/n;g+=`<circle cx="${cx}" cy="0" r="${h*.68}" fill="${c}" opacity=".35"/><circle cx="${cx}" cy="0" r="${h*.42}" fill="${c}"/><circle cx="${cx-h*.1}" cy="${-h*.1}" r="${h*.13}" fill="#fff" opacity=".8"/>`}return g}
+  case'antenna':{const v=h>=w;return v?`<rect x="${-w*.3}" y="${y+w}" width="${w*.6}" height="${h-w}" rx="${w*.3}" fill="${c}" stroke="#00000044" stroke-width="${w*.06}"/><circle cy="${y+w/2}" r="${w/2}" fill="${c}" stroke="#00000044" stroke-width="${w*.06}"/>`:`<rect x="${x}" y="${-h*.3}" width="${w-h}" height="${h*.6}" rx="${h*.3}" fill="${c}" stroke="#00000044" stroke-width="${h*.06}"/><circle cx="${-x-h/2}" r="${h/2}" fill="${c}" stroke="#00000044" stroke-width="${h*.06}"/>`}
+  case'hinge':{let g=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${m*.3}" fill="${c}" stroke="#00000044" stroke-width="${m*.05}"/>`;for(let i=1;i<5;i++)g+=`<line x1="${x+w*i/5}" y1="${y}" x2="${x+w*i/5}" y2="${-y}" stroke="#00000055" stroke-width="${m*.06}"/>`;return g}
   case'foot':return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${m/2}" fill="${c}"/>`;
-  case'wheel':{let g=`<circle r="${R}" fill="${c}"/><circle r="${R*.55}" fill="#c9ccd1"/>`;for(let i=0;i<5;i++)g+=`<line x1="0" y1="0" x2="0" y2="${-R*.5}" stroke="#8e8e93" stroke-width="${R*.08}" transform="rotate(${i*72})"/>`;return `<g transform="scale(${w/m} ${h/m})">${g}<circle r="${R*.14}" fill="#636366"/></g>`}
+  case'wheel':{let g=`<circle r="${R}" fill="${c}" stroke="#00000066" stroke-width="${R*.06}"/><circle r="${R*.55}" fill="#d4d7de" stroke="#8e8e93" stroke-width="${R*.04}"/>`;for(let i=0;i<5;i++)g+=`<line x1="0" y1="0" x2="0" y2="${-R*.5}" stroke="#6c707a" stroke-width="${R*.09}" transform="rotate(${i*72})"/>`;return `<g transform="scale(${w/m} ${h/m})">${g}<circle r="${R*.16}" fill="#3a3a3c"/></g>`}
   case'sticker':return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${m*.12}" fill="${c}" stroke="#00000033" stroke-width="${m*.03}"/><g transform="translate(0 ${-h*.18})">${T(p.t,fitFont(p.t,w*.85,h*.35,.9),con(c))}</g><rect x="${x+w*.12}" y="${h*.08}" width="${w*.76}" height="${h*.08}" fill="#00000033"/><rect x="${x+w*.12}" y="${h*.26}" width="${w*.5}" height="${h*.08}" fill="#00000033"/>`;
   case'qr':{const n=15,cs=w/n,cr=h/n;let seed=7;for(const ch of String(p.id||'q'))seed=(seed*31+ch.charCodeAt(0))>>>0;const rnd=()=>(seed=(seed*1103515245+12345)>>>0)/4294967296;
     let g=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#fff"/>`;for(let i=0;i<n;i++)for(let j=0;j<n;j++){const f=(i<6&&j<6)||(i>n-7&&j<6)||(i<6&&j>n-7);if(!f&&rnd()<.5)g+=`<rect x="${x+i*cs}" y="${y+j*cr}" width="${cs*1.03}" height="${cr*1.03}" fill="${c}"/>`}
@@ -500,7 +637,11 @@ function partInner(p,pre){const w=p.w,h=p.h,x=-w/2,y=-h/2,c=p.c,m=Math.min(w,h),
     while(cx<-x-w*.06){const bw=w*(.008+rnd()*.022);if(rnd()<.6)g+=`<rect x="${cx}" y="${y+h*.08}" width="${bw}" height="${h*.68}" fill="${c}"/>`;cx+=bw+w*.006}
     return g+`<g transform="translate(0 ${h*.38})">${T('8 801234 567890',h*.16,c,'Courier New, monospace')}</g>`}
   case'arc':{const t=Math.max(.8,Math.min(w*.5,h)*.22),rx=Math.max(.1,w/2-t/2),ry=Math.max(.1,h-t/2);return `<path d="M${x+t/2} ${-y} A ${rx} ${ry} 0 0 1 ${-x-t/2} ${-y}" fill="none" stroke="${c}" stroke-width="${t}" stroke-linecap="round"/>`}
-  case'screw':return `<g transform="scale(${w/m} ${h/m})"><circle r="${R}" fill="${c}" stroke="#00000055" stroke-width="${R*.12}"/><path d="M${-R*.55} 0H${R*.55}M0 ${-R*.55}V${R*.55}" stroke="#00000088" stroke-width="${R*.16}"/></g>`;
+  case'screw':{
+    if(!REAL_MODE)return `<g transform="scale(${w/m} ${h/m})"><circle r="${R}" fill="${c}" stroke="#00000055" stroke-width="${R*.12}"/><path d="M${-R*.55} 0H${R*.55}M0 ${-R*.55}V${R*.55}" stroke="#00000088" stroke-width="${R*.16}"/></g>`;
+    return `<defs><linearGradient id="${uid0}sc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f2f4f8"/><stop offset="50%" stop-color="${c}"/><stop offset="100%" stop-color="#5a5e66"/></linearGradient></defs>`
+      +`<g transform="scale(${w/m} ${h/m})"><circle r="${R}" fill="url(#${uid0}sc)" stroke="#00000077" stroke-width="${R*.1}"/><path d="M${-R*.55} 0H${R*.55}M0 ${-R*.55}V${R*.55}" stroke="#1c1c1e" stroke-width="${R*.18}" stroke-linecap="round"/></g>`;
+  }
   }return''}
 function partSVG(p,pre){return `<g data-pid="${p.id}" transform="translate(${p.x} ${p.y}) rotate(${p.rot||0})">${partInner(p,pre)}<rect x="${-p.w/2}" y="${-p.h/2}" width="${p.w}" height="${p.h}" fill="transparent"/></g>`}
 
@@ -509,11 +650,18 @@ function faceDims(pr,f){return f==='front'||f==='back'?[pr.w,pr.h]:f==='left'||f
 function bodyR(pr){return Math.max(0,Math.min(pr.r,pr.w/2,pr.h/2))}
 function faceContent(pr,f,pre,bg=true){const[W,H]=faceDims(pr,f),main=f==='front'||f==='back',r=main?bodyR(pr):0;
   let s=`<defs><clipPath id="${pre}c"><rect width="${W}" height="${H}" rx="${r}"/></clipPath></defs>`;
-  if(bg){const L=lum(pr.body),M=Math.max(W,H),e=Math.min(W,H)*.035;
-    s+=`<rect data-body="1" width="${W}" height="${H}" rx="${r}" fill="${pr.body}" stroke="${L>.8?'#0000004d':'#00000038'}" stroke-width="${M*.006}"/>`;
-    s+=`<defs><linearGradient id="${pre}sh" x1="0" y1="0" x2="${W>H?.6:1}" y2="${W>H?1:.6}"><stop offset="0" stop-color="#fff" stop-opacity="${L>.8?.0:.16}"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="${L>.8?.07:.14}"/></linearGradient></defs>`;
+  if(bg){const L=lum(pr.body),M=Math.max(W,H),e=Math.min(W,H)*.035,bm=pr.bmat||'plastic';
+    s+=`<rect data-body="1" width="${W}" height="${H}" rx="${r}" fill="${pr.body}" fill-opacity="${bm==='glass'?.78:1}" stroke="${L>.8?'#0000004d':'#00000038'}" stroke-width="${M*.006}"/>`;
+    if(bm==='metal'){
+      s+=`<defs><linearGradient id="${pre}sh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".35" stop-color="#fff" stop-opacity=".04"/><stop offset=".68" stop-color="#000" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity=".26"/></linearGradient></defs>`;
+    }else if(bm==='glass'){
+      s+=`<defs><linearGradient id="${pre}sh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset=".45" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity=".22"/></linearGradient></defs>`;
+    }else{
+      s+=`<defs><linearGradient id="${pre}sh" x1="0" y1="0" x2="${W>H?.6:1}" y2="${W>H?1:.6}"><stop offset="0" stop-color="#fff" stop-opacity="${L>.8?.0:.16}"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="${L>.8?.07:.14}"/></linearGradient></defs>`;
+    }
     s+=`<rect width="${W}" height="${H}" rx="${r}" fill="url(#${pre}sh)" pointer-events="none"/>`;
-    if(main&&Math.min(W,H)>8)s+=`<rect x="${e/2}" y="${e/2}" width="${W-e}" height="${H-e}" rx="${Math.max(0,r-e/2)}" fill="none" stroke="#fff" stroke-opacity="${L>.8?.7:.13}" stroke-width="${e*.5}" pointer-events="none"/>`}
+    if(bm==='glass')s+=`<path d="M${W*.12} ${H} L${W*.42} 0 H${W*.54} L${W*.24} ${H}Z" fill="#fff" opacity=".24" pointer-events="none"/>`;
+    if(main&&Math.min(W,H)>8)s+=`<rect x="${e/2}" y="${e/2}" width="${W-e}" height="${H-e}" rx="${Math.max(0,r-e/2)}" fill="none" stroke="#fff" stroke-opacity="${bm==='glass'?.55:(L>.8?.7:.13)}" stroke-width="${e*.5}" pointer-events="none"/>`}
   s+=`<g clip-path="url(#${pre}c)">${pr.faces[f].map(p=>partSVG(p,pre)).join('')}</g>`;return s}
 function faceSVG(pr,f,pre,pad){const[W,H]=faceDims(pr,f);pad=pad??Math.max(W,H)*.04;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-pad} ${-pad} ${W+2*pad} ${H+2*pad}">${faceContent(pr,f,pre)}</svg>`}
@@ -770,7 +918,46 @@ const TEMPLATES=[
   {key:'usbstick',name:'USB 메모리',cat:'작은 기기',make:()=>mk('usbstick',20,60,8,3,'#5856d6',{front:[P('panel',10,38,20,44,{c:'#7a78f0',c2:'#3f3cb8',r:0}),P('panel',10,8,14,16,{c:'#eeeef2',c2:'#a1a1a8',r:1}),P('rect',7,6,3,3,{c:'#2b2b2e'}),P('rect',13,6,3,3,{c:'#2b2b2e'}),P('text',10,34,14,4,{t:'USB',c:'#ffffff'}),P('light',10,45,2,2,{c:'#ff3b30'}),P('ellipse',10,54,5,5,{c:'#2b2b6e'})]})},
   {key:'charger',name:'충전기',cat:'작은 기기',make:()=>mk('charger',45,45,28,8,'#ffffff',{front:[P('panel',22.5,22.5,45,45,{c:'#ffffff',c2:'#e3e3e8',r:0}),P('rect',22.5,22.5,14,6,{c:'#e5e5ea',r:3}),P('port',22.5,22.5,10,3.4),P('text',22.5,34,14,4,{t:'20W',c:'#a1a1a6'})],back:[P('panel',22.5,22.5,45,45,{c:'#ffffff',c2:'#e3e3e8',r:0}),P('panel',15,22.5,3.4,16,{c:'#f4f4f6',c2:'#8e8e93',r:1}),P('panel',30,22.5,3.4,16,{c:'#f4f4f6',c2:'#8e8e93',r:1})]})},
   {key:'mp3',name:'MP3 플레이어',cat:'작은 기기',make:()=>mk('mp3',45,90,8,6,'#e5e5ea',{front:[P('screen',22.5,22,38,30,{r:1.5,c:'#ffb36b',c2:'#ff4f7b'}),P('dial',22.5,62,32,32,{c:'#ffffff'}),P('btnc',22.5,62,12,12,{c:'#e5e5ea'}),P('text',22.5,50,8,4,{t:'MENU',c:'#8e8e93'}),P('text',22.5,74,8,4,{t:'⏯',c:'#8e8e93'})],top:[P('jack',10,4,3,3),P('toggle',35,4,8,3)]})},
-  {key:'walkie',name:'무전기',cat:'작은 기기',make:()=>mk('walkie',58,130,35,8,'#2b2b2e',{front:[P('speaker',29,30,40,30),P('led',29,62,40,14,{t:'CH 05',c:'#ff9500',c2:'#0d0d0f'}),P('keypad',29,100,40,40,{c:'#4a4a4e'})],left:[SIDE(35,40,20,'#ff9500')],top:[P('knob',15,17.5,12,12,{c:'#3a3a3c'}),P('rect',40,17.5,10,10,{c:'#1c1c1e',r:3})],right:[P('antenna',17.5,40,6,60,{c:'#1c1c1e'})]})}
+  {key:'walkie',name:'무전기',cat:'작은 기기',make:()=>mk('walkie',58,130,35,8,'#2b2b2e',{front:[P('speaker',29,30,40,30),P('led',29,62,40,14,{t:'CH 05',c:'#ff9500',c2:'#0d0d0f'}),P('keypad',29,100,40,40,{c:'#4a4a4e'})],left:[SIDE(35,40,20,'#ff9500')],top:[P('knob',15,17.5,12,12,{c:'#3a3a3c'}),P('rect',40,17.5,10,10,{c:'#1c1c1e',r:3})],right:[P('antenna',17.5,40,6,60,{c:'#1c1c1e'})]})},
+  /* ===== 추가 기기 (실물 3D 입체 디테일 강화) ===== */
+  /* --- 소리·영상 확장 --- */
+  {key:'sv_soundbar',name:'사운드바',cat:'소리·영상',make:()=>mk('sv_soundbar',280,26,32,6,'#1c1c1e',{front:[P('panel',140,13,280,26,{c:'#2b2b2e',c2:'#111113',r:0}),P('speaker',140,13,256,18,{c:'#4a4a50'}),P('led',140,13,44,10,{t:'TV ARC',c:'#5ac8fa',c2:'#000000',r:2}),P('light',264,13,2.5,2.5,{c:'#34c759'})],top:[P('btnc',116,16,7,7,{c:'#3a3a3c'}),P('power',116,16,4,4),P('btnc',132,16,7,7,{t:'−',c:'#3a3a3c'}),P('btnc',148,16,7,7,{t:'+',c:'#3a3a3c'}),P('btnc',164,16,7,7,{t:'ᛒ',c:'#3a3a3c'})],back:[P('hdmi',110,13,14,5),P('port',135,13,9,3.2),P('plug',170,13,12,12,{c:'#111113'})]})},
+  {key:'sv_projector',name:'미니 빔프로젝터',cat:'소리·영상',make:()=>mk('sv_projector',110,110,130,16,'#f4f4f6',{front:[P('panel',55,55,110,110,{c:'#ffffff',c2:'#dcdce2',r:0}),P('rect',55,44,86,58,{c:'#2b2b2e',r:10}),P('lens',64,44,44,44,{c:'#1c1c1e'}),P('sensor',26,32,8,8),P('sensor',26,56,8,8),P('speaker',55,92,86,18,{c:'#8e8e93'})],top:[P('btnc',55,65,14,14,{c:'#e5e5ea'}),P('power',55,65,8,8,{c:'#5ac8fa'}),P('light',55,82,3,3,{c:'#34c759'})],back:[P('vent',55,35,80,30,{c:'#8e8e93'}),P('hdmi',32,90,14,5),P('usb',56,90,12,5),P('jack',76,90,4,4),P('port',92,90,9,3.2)],bottom:[P('foot',22,22,12,12),P('foot',88,22,12,12),P('foot',22,108,12,12),P('foot',88,108,12,12)]})},
+  {key:'sv_mic',name:'방송용 스탠드 마이크',cat:'소리·영상',make:()=>mk('sv_mic',68,165,68,26,'#2b2b2e',{front:[P('panel',34,48,46,76,{c:'#4a4a50',c2:'#1c1c1e',r:23}),P('speaker',34,44,38,56,{c:'#8e8e93'}),P('rect',34,74,48,5,{c:'#c9ccd1',r:2}),P('btnc',34,96,12,12,{t:'🔇',c:'#ff3b30'}),P('light',34,110,4,4,{c:'#34c759'}),P('dial',34,128,16,16,{c:'#8e8e93'}),P('rect',34,156,64,14,{c:'#1c1c1e',r:7})],back:[P('dial',34,98,16,16,{c:'#8e8e93'}),P('port',34,136,9,3.2),P('jack',34,146,4,4)]})},
+  {key:'sv_actioncam',name:'액션캠',cat:'소리·영상',make:()=>mk('sv_actioncam',66,46,32,7,'#1c1c1e',{front:[P('panel',33,23,66,46,{c:'#3a3a3c',c2:'#111113',r:0}),P('rect',44,23,32,32,{c:'#2b2b2e',r:6}),P('lens',44,23,26,26),P('screen',16,25,18,18,{c:'#5ac8fa',c2:'#1c1c1e',r:2}),P('light',16,10,3,3,{c:'#ff3b30'})],back:[P('screen',33,23,58,38,{c:'#7fd0ff',c2:'#2a5bd7',r:2})],top:[P('btnc',48,16,12,12,{c:'#ff3b30'}),P('mic',20,16,3,3)],left:[P('btnr',16,23,8,12,{c:'#3a3a3c',r:2})]})},
+  {key:'sv_turntable',name:'LP 턴테이블',cat:'소리·영상',make:()=>mk('sv_turntable',240,190,38,8,'#b5651d',{front:[P('panel',120,95,240,190,{c:'#c97a32',c2:'#8a4a12',r:0}),P('ellipse',95,95,146,146,{c:'#1c1c1e'}),P('ellipse',95,95,134,134,{c:'#2b2b2e'}),P('ellipse',95,95,48,48,{c:'#ff9500'}),P('ellipse',95,95,8,8,{c:'#c9ccd1'}),P('rect',202,42,14,14,{c:'#8e8e93',r:7}),P('line',182,92,4,96,{c:'#d4d7de',rot:18}),P('rect',168,136,10,16,{c:'#ff3b30',r:2,rot:18}),P('btnr',192,162,18,10,{t:'▶',c:'#e5e5ea',r:2}),P('knob',218,162,14,14,{c:'#e5e5ea'})],back:[P('hinge',55,19,26,6),P('hinge',185,19,26,6),P('plug',200,22,12,14,{c:'#111113'})]})},
+  {key:'sv_karaoke',name:'블루투스 노래방 마이크',cat:'소리·영상',make:()=>mk('sv_karaoke',62,210,62,28,'#ff85a2',{front:[P('ellipse',31,34,58,58,{c:'#f4d06f'}),P('speaker',31,34,42,42,{c:'#8a6d1b'}),P('rect',31,64,60,6,{c:'#e5e5ea',r:3}),P('panel',31,134,34,132,{c:'#ff9eb5',c2:'#e05a7a',r:14}),P('btnc',31,84,12,12,{c:'#ffffff'}),P('power',31,84,7,7,{c:'#ff2d55'}),P('slider',31,110,22,6,{c:'#ffffff',c2:'#ff2d55'}),P('slider',31,126,22,6,{c:'#ffffff',c2:'#ff2d55'}),P('btnc',22,146,9,9,{t:'⏮',c:'#ffffff'}),P('btnc',31,146,11,11,{t:'⏯',c:'#ffffff'}),P('btnc',40,146,9,9,{t:'⏭',c:'#ffffff'}),P('light',31,168,3,3,{c:'#5ac8fa'})],bottom:[P('port',31,31,9,3.2),P('usb',31,20,12,5)]})},
+  /* --- 주방 확장 --- */
+  {key:'kt_coffee',name:'에스프레소 커피머신',cat:'주방',make:()=>mk('kt_coffee',150,220,170,14,'#d6d8de',{front:[P('panel',75,110,150,220,{c:'#eef0f4',c2:'#b8bcc4',r:0}),P('rect',75,26,126,32,{c:'#1c1c1e',r:6}),P('btnc',36,26,12,12,{c:'#3a3a3c'}),P('power',36,26,7,7,{c:'#ffffff'}),P('btnc',62,26,12,12,{t:'☕',c:'#3a3a3c'}),P('btnc',88,26,12,12,{t:'☕☕',c:'#3a3a3c'}),P('btnc',114,26,12,12,{t:'♨️',c:'#ff9500'}),P('rect',75,66,56,22,{c:'#2b2b2e',r:4}),P('handle',116,74,46,6,{c:'#1c1c1e'}),P('rect',68,84,6,14,{c:'#8e8e93',r:2}),P('rect',82,84,6,14,{c:'#8e8e93',r:2}),P('rect',75,135,54,48,{c:'#ffffff',r:6}),P('panel',75,138,48,26,{c:'#6f4e37',c2:'#3e2723',r:3}),P('rect',75,196,136,24,{c:'#2b2b2e',r:4}),P('grill',75,186,126,8,{c:'#c9ccd1'})],right:[P('antenna',85,95,4,80,{c:'#c9ccd1',rot:15}),P('dial',85,45,18,18,{c:'#3a3a3c'})],back:[P('glass',75,110,110,140,{c:'#bfe6ff',r:6})]})},
+  {key:'kt_blender',name:'믹서기 (블렌더)',cat:'주방',make:()=>mk('kt_blender',120,240,120,24,'#ffffff',{front:[P('glass',60,72,96,128,{c:'#bfe6ff',r:12}),P('rect',60,10,98,14,{c:'#2b2b2e',r:6}),P('rect',60,92,88,68,{c:'#ffcc00',r:8}),P('fan',60,124,36,20,{c:'#8e8e93'}),P('panel',60,188,116,96,{c:'#ffffff',c2:'#d6d6dc',r:18}),P('dial',60,184,34,34,{c:'#e5e5ea'}),P('btnr',30,218,22,10,{t:'약',c:'#34c759',r:3}),P('btnr',60,218,22,10,{t:'강',c:'#ff9500',r:3}),P('btnr',90,218,22,10,{t:'멈춤',c:'#ff3b30',r:3})],right:[P('handle',60,72,18,90,{c:'#bfe6ff'})]})},
+  {key:'kt_induction',name:'1구 인덕션 레인지',cat:'주방',make:()=>mk('kt_induction',180,220,24,10,'#1c1c1e',{front:[P('panel',90,110,180,220,{c:'#2c2e35',c2:'#111216',r:0}),P('ellipse',90,88,126,126,{c:'#1c1c1e'}),P('grill',90,88,118,118,{c:'#ff3b30'}),P('text',90,88,44,10,{t:'HOT',c:'#ff3b30'}),P('led',90,174,56,16,{t:'2000W',c:'#ff3b30',c2:'#000000',r:2}),P('btnc',34,198,14,14,{c:'#3a3a3c'}),P('power',34,198,8,8,{c:'#ff3b30'}),P('btnc',68,198,14,14,{t:'−',c:'#3a3a3c'}),P('btnc',112,198,14,14,{t:'+',c:'#3a3a3c'}),P('btnc',146,198,14,14,{t:'⏱',c:'#3a3a3c'})],back:[P('fan',90,90,70,70,{c:'#3a3a3c'}),P('vent',90,180,140,24,{c:'#3a3a3c'}),P('foot',24,24,14,14),P('foot',156,24,14,14),P('foot',24,196,14,14),P('foot',156,196,14,14)]})},
+  {key:'kt_dishwasher',name:'식기세척기 (모형)',cat:'주방',make:()=>mk('kt_dishwasher',130,170,130,6,'#e8eaef',{front:[P('panel',65,85,130,170,{c:'#f7f8fa',c2:'#d4d7de',r:0}),P('rect',65,16,118,20,{c:'#1c1c1e',r:3}),P('led',65,16,42,12,{t:'0:45',c:'#5ac8fa',c2:'#000000',r:2}),P('btnc',22,16,9,9,{c:'#3a3a3c'}),P('power',22,16,5,5,{c:'#ffffff'}),P('btnc',108,16,9,9,{t:'▶',c:'#34c759'}),P('handle',65,36,80,5,{c:'#8e8e93'}),P('seam',65,100,118,122,{r:3,c:'#00000033'})]})},
+  {key:'kt_oven',name:'전기 오븐',cat:'주방',make:()=>mk('kt_oven',180,120,130,8,'#2b2b2e',{front:[P('panel',90,60,180,120,{c:'#3a3a3c',c2:'#1c1c1e',r:0}),P('handle',70,22,106,5,{c:'#c9ccd1'}),P('glass',70,68,110,74,{c:'#3a2416',r:4}),P('rect',70,86,96,4,{c:'#ff6a00',r:2}),P('rect',70,48,96,4,{c:'#ff6a00',r:2}),P('dial',154,32,20,20,{c:'#c9ccd1'}),P('dial',154,62,20,20,{c:'#c9ccd1'}),P('dial',154,92,20,20,{c:'#c9ccd1'}),P('light',154,110,3.5,3.5,{c:'#ff3b30'})],right:[P('vent',65,60,80,60,{c:'#4a4a4e'})]})},
+  /* --- 생활 가전 확장 --- */
+  {key:'ha_dryer',name:'헤어드라이어 (모양 판)',cat:'생활 가전',make:()=>mk('ha_dryer',150,180,44,18,'#ffffff',{front:[P('panel',82,46,120,56,{c:'#ffffff',c2:'#dcdce2',r:26}),P('rect',20,46,16,44,{c:'#2b2b2e',r:4}),P('grill',124,46,34,34,{c:'#8e8e93'}),P('rect',92,114,28,96,{c:'#f4f4f6',r:12}),P('toggle',92,94,10,18,{c:'#ff2d55'}),P('btnc',92,120,11,11,{c:'#5ac8fa'}),P('cable',92,170,12,20,{c:'#2b2b2e'})]})},
+  {key:'ha_vacuum',name:'무선 스틱 청소기 (모양 판)',cat:'생활 가전',make:()=>mk('ha_vacuum',90,260,46,16,'#5856d6',{front:[P('rect',45,44,44,64,{c:'#2b2b2e',r:16}),P('glass',45,54,36,42,{c:'#bfe6ff',r:8}),P('handle',20,36,8,44,{c:'#ff3b30'}),P('btnc',24,38,8,8,{c:'#ff9500'}),P('led',45,18,24,10,{t:'100%',c:'#34c759',c2:'#000000',r:2}),P('rect',45,146,12,140,{c:'#8e8e93',r:5}),P('rect',45,236,76,28,{c:'#2b2b2e',r:8}),P('wheel',14,242,14,14),P('wheel',76,242,14,14),P('ledbar',45,250,64,3,{c:'#34c759'})]})},
+  {key:'ha_humidifier',name:'가습기',cat:'생활 가전',make:()=>mk('ha_humidifier',120,170,120,36,'#ffffff',{front:[P('glass',60,72,106,110,{c:'#d6f0ff',r:28}),P('rect',60,96,98,52,{c:'#5ac8fa',r:14}),P('panel',60,144,114,48,{c:'#ffffff',c2:'#e2e4ea',r:16}),P('led',60,136,36,12,{t:'55%',c:'#5ac8fa',c2:'#1c1c1e',r:2}),P('btnc',36,154,10,10,{c:'#e5e5ea'}),P('power',36,154,6,6,{c:'#5ac8fa'}),P('btnc',84,154,10,10,{t:'💧',c:'#e5e5ea'})],top:[P('ellipse',60,60,24,24,{c:'#c9ccd1'}),P('ellipse',60,60,10,10,{c:'#1c1c1e'})]})},
+  {key:'ha_iron',name:'스팀 다리미 (모양 판)',cat:'생활 가전',make:()=>mk('ha_iron',170,105,68,20,'#5ac8fa',{front:[P('rect',85,96,154,8,{c:'#c9ccd1',r:3}),P('panel',92,70,142,46,{c:'#5ac8fa',c2:'#007aff',r:18}),P('arc',96,34,110,44,{c:'#2b2b2e'}),P('btnc',72,22,12,12,{t:'💧',c:'#ffffff'}),P('dial',96,68,22,22,{c:'#ffffff'}),P('light',146,56,4,4,{c:'#ff9500'})]})},
+  {key:'ha_massage',name:'마사지건 (모양 판)',cat:'생활 가전',make:()=>mk('ha_massage',140,170,46,16,'#2b2b2e',{front:[P('panel',82,42,96,44,{c:'#3a3a3c',c2:'#1c1c1e',r:18}),P('ellipse',22,42,32,32,{c:'#4a4a4e'}),P('rect',42,42,16,12,{c:'#8e8e93',r:3}),P('led',118,42,20,18,{t:'03',c:'#34c759',c2:'#000000',r:4}),P('panel',88,112,30,104,{c:'#2b2b2e',c2:'#111113',r:12}),P('btnc',88,148,12,12,{c:'#3a3a3c'}),P('power',88,148,7,7,{c:'#5ac8fa'})]})},
+  /* --- 학교·가게 확장 --- */
+  {key:'sc_pos',name:'계산대 POS 단말기',cat:'학교·가게',make:()=>mk('sc_pos',190,155,90,10,'#2b2b2e',{front:[P('rect',95,58,182,106,{c:'#1c1c1e',r:8}),P('screen',95,58,168,92,{c:'#ffffff',c2:'#e8eef5',r:3}),P('text',95,22,80,8,{t:'계산대 POS',c:'#007aff'}),...grid('btnr',3,2,50,52,45,26,38,20,['🍎 사과','🥛 우유','🍞 빵','🧃 주스','🍪 과자','✏️ 연필'],{c:'#ff9500',r:3}),P('led',95,92,156,14,{t:'합계 4,500원',c:'#34c759',c2:'#1c1c1e',r:2}),P('rect',95,134,90,36,{c:'#3a3a3c',r:6}),P('card',156,134,26,2.4)],back:[P('led',95,52,110,28,{t:'4,500원',c:'#ffcc00',c2:'#000000',r:4})]})},
+  {key:'sc_vending',name:'음료 자판기 (모형)',cat:'학교·가게',make:()=>mk('sc_vending',130,240,95,8,'#e53935',{front:[P('panel',65,120,130,240,{c:'#ff4f4b',c2:'#b71c1c',r:0}),P('glass',48,84,78,136,{c:'#dff4ff',r:4}),...grid('rect',3,3,24,42,24,42,14,26,null,{c:'#007aff',r:3}),P('line',48,58,74,1.2,{c:'#ffffff'}),P('line',48,100,74,1.2,{c:'#ffffff'}),P('line',48,142,74,1.2,{c:'#ffffff'}),P('led',106,34,30,14,{t:'1200',c:'#34c759',c2:'#000000',r:2}),P('rect',106,56,22,4,{c:'#c9ccd1',r:2}),P('keypad',106,96,28,44,{c:'#3a3a3c'}),P('btnc',106,132,14,14,{t:'↩',c:'#ffcc00'}),P('rect',65,196,104,34,{c:'#1c1c1e',r:5}),P('text',65,196,60,7,{t:'꺼내는 곳',c:'#8e8e93'})]})},
+  {key:'sc_mic_podium',name:'강당 무선 마이크',cat:'학교·가게',make:()=>mk('sc_mic_podium',44,185,44,20,'#2b2b2e',{front:[P('ellipse',22,26,40,44,{c:'#8e8e93'}),P('speaker',22,26,28,32,{c:'#2b2b2e'}),P('rect',22,50,42,5,{c:'#ffcc00',r:2}),P('panel',22,116,28,124,{c:'#3a3a3c',c2:'#1c1c1e',r:12}),P('led',22,86,18,22,{t:'CH1',c:'#5ac8fa',c2:'#000000',r:2}),P('btnc',22,114,10,10,{c:'#34c759'}),P('power',22,114,6,6,{c:'#ffffff'}),P('light',22,132,3,3,{c:'#34c759'})]})},
+  {key:'sc_scanner',name:'바코드 스캐너 (모양 판)',cat:'학교·가게',make:()=>mk('sc_scanner',95,165,48,14,'#2b2b2e',{front:[P('rect',54,32,76,40,{c:'#3a3a3c',r:12}),P('rect',16,32,14,34,{c:'#ff3b30',r:3}),P('ledbar',10,32,4,24,{c:'#ff2a2a'}),P('rect',56,104,26,102,{c:'#2b2b2e',r:10}),P('btnr',42,74,10,22,{c:'#ff9500',r:4}),P('light',76,22,3.5,3.5,{c:'#34c759'})]})},
+  {key:'sc_bell_desk',name:'퀴즈 부저 버튼',cat:'학교·가게',make:()=>mk('sc_bell_desk',96,96,46,48,'#2b2b2e',{front:[P('ellipse',48,48,92,92,{c:'#1c1c1e'}),P('btnc',48,48,68,68,{c:'#ff3b30',t:'정답!'}),P('light',48,10,4,4,{c:'#ffcc00'}),P('light',48,86,4,4,{c:'#ffcc00'}),P('light',10,48,4,4,{c:'#ffcc00'}),P('light',86,48,4,4,{c:'#ffcc00'})],back:[P('foot',24,24,12,12),P('foot',72,24,12,12),P('foot',24,72,12,12),P('foot',72,72,12,12)]})},
+  /* --- 작은 기기 확장 --- */
+  {key:'sm_drone',name:'드론 (위에서 본 모습)',cat:'작은 기기',make:()=>mk('sm_drone',180,180,26,14,'#e5e5ea',{front:[P('line',90,90,150,8,{c:'#3a3a3c',rot:45}),P('line',90,90,150,8,{c:'#3a3a3c',rot:-45}),P('panel',90,90,54,84,{c:'#ffffff',c2:'#c9ccd1',r:18}),P('lens',90,46,14,14),P('light',90,74,4,4,{c:'#34c759'}),P('fan',32,32,54,54,{c:'#2b2b2e'}),P('fan',148,32,54,54,{c:'#2b2b2e'}),P('fan',32,148,54,54,{c:'#2b2b2e'}),P('fan',148,148,54,54,{c:'#2b2b2e'}),P('light',32,62,3,3,{c:'#ff3b30'}),P('light',148,62,3,3,{c:'#ff3b30'}),P('light',32,118,3,3,{c:'#34c759'}),P('light',148,118,3,3,{c:'#34c759'})]})},
+  {key:'sm_gps',name:'차량 내비게이션',cat:'작은 기기',make:()=>mk('sm_gps',175,105,14,10,'#1c1c1e',{front:[P('screen',87.5,52.5,162,92,{c:'#d8f3dc',c2:'#74c69d',r:4}),P('rect',87.5,52.5,16,92,{c:'#8e8e93',r:0}),P('rect',87.5,52.5,12,92,{c:'#007aff',r:0}),P('icon',87.5,56,18,18,{e:'⬆️'}),P('led',34,20,46,14,{t:'300m ↱',c:'#ffffff',c2:'#1c1c1e',r:3}),P('led',140,86,44,12,{t:'12:45 도착',c:'#ffcc00',c2:'#1c1c1e',r:3})],top:[P('btnc',24,7,10,5,{c:'#3a3a3c'})],back:[P('speaker',50,52,24,24),P('port',135,75,9,3.2)]})},
+  {key:'sm_dashcam',name:'블랙박스 카메라',cat:'작은 기기',make:()=>mk('sm_dashcam',96,58,34,10,'#1c1c1e',{front:[P('panel',48,29,96,58,{c:'#2b2b2e',c2:'#111113',r:0}),P('lens',64,29,34,34),P('ledbar',22,18,22,3,{c:'#5ac8fa'}),P('text',22,36,26,6,{t:'REC',c:'#ff3b30'}),P('light',22,46,3,3,{c:'#ff3b30'})],back:[P('screen',48,29,82,46,{c:'#7fd0ff',c2:'#1c1c1e',r:3})],top:[P('rect',48,17,32,8,{c:'#3a3a3c',r:3}),P('port',20,17,9,3.2)]})},
+  {key:'sm_flashlight',name:'LED 손전등 (모양 판)',cat:'작은 기기',make:()=>mk('sm_flashlight',48,165,48,14,'#2b2b2e',{front:[P('rect',24,24,46,36,{c:'#3a3a3c',r:6}),P('rect',24,6,42,6,{c:'#ff9500',r:2}),P('light',14,18,5,5,{c:'#ffffff'}),P('light',24,18,5,5,{c:'#ffffff'}),P('light',34,18,5,5,{c:'#ffffff'}),P('panel',24,102,32,120,{c:'#3a3a3c',c2:'#1c1c1e',r:10}),P('btnc',24,74,14,14,{c:'#ff3b30'}),P('power',24,74,8,8,{c:'#ffffff'}),P('ledbar',24,96,18,3,{c:'#34c759'})]})},
+  {key:'sm_router',name:'와이파이 공유기',cat:'작은 기기',make:()=>mk('sm_router',190,42,130,10,'#ffffff',{front:[P('panel',95,21,190,42,{c:'#ffffff',c2:'#e2e4ea',r:0}),P('light',36,21,4,4,{c:'#34c759'}),P('light',52,21,4,4,{c:'#34c759'}),P('light',68,21,4,4,{c:'#5ac8fa'}),P('light',84,21,4,4,{c:'#5ac8fa'}),P('icon',156,21,14,14,{e:'📶'})],top:[P('antenna',30,42,6,70,{c:'#ffffff'}),P('antenna',74,42,6,70,{c:'#ffffff'}),P('antenna',116,42,6,70,{c:'#ffffff'}),P('antenna',160,42,6,70,{c:'#ffffff'}),P('vent',95,102,150,36,{c:'#c9ccd1'})],back:[P('port',40,21,10,4),P('port',60,21,10,4),P('port',80,21,10,4),P('port',100,21,10,4),P('btnc',140,21,8,8,{c:'#ff3b30'})]})},
+  {key:'sm_translate',name:'휴대용 번역기',cat:'작은 기기',make:()=>mk('sm_translate',56,125,11,12,'#f4f4f6',{front:[P('screen',28,44,48,72,{c:'#ffffff',c2:'#e8f0fe',r:6}),P('tbox',28,32,42,20,{t:'안녕하세요?',c:'#1c1c1e',c2:'#e3f0ff',b:0,fs:5}),P('tbox',28,58,42,20,{t:'Hello!',c:'#ffffff',c2:'#007aff',b:0,fs:5}),P('btnc',28,98,20,20,{t:'🎙️',c:'#ff3b30'}),P('speaker',28,116,32,6,{c:'#8e8e93'})],right:[SIDE(11,36,12),SIDE(11,54,12)]})},
+  {key:'sm_airtag',name:'위치 추적 태그',cat:'작은 기기',make:()=>mk('sm_airtag',54,54,14,27,'#ffffff',{front:[P('ellipse',27,27,50,50,{c:'#ffffff'}),P('ellipse',27,27,38,38,{c:'#f4f4f6'}),P('icon',27,27,20,20,{e:'📍'})],back:[P('ellipse',27,27,50,50,{c:'#d4d7de'}),P('ellipse',27,27,34,34,{c:'#e8eaef'})]})},
+  /* --- 안전·건물 확장 --- */
+  {key:'sf_traffic',name:'보행자 신호등 (모형)',cat:'안전·건물',make:()=>mk('sf_traffic',76,175,38,10,'#2b2b2e',{front:[P('panel',38,87.5,76,175,{c:'#3a3a3c',c2:'#1c1c1e',r:0}),P('rect',38,48,58,64,{c:'#111113',r:6}),P('icon',38,48,42,42,{e:'🧍'}),P('rect',38,124,58,64,{c:'#111113',r:6}),P('icon',38,124,42,42,{e:'🚶'}),P('ledbar',38,86,52,4,{c:'#34c759'})]})},
+  {key:'sf_cctv',name:'보안 CCTV 카메라',cat:'안전·건물',make:()=>mk('sf_cctv',76,76,115,38,'#ffffff',{front:[P('ellipse',38,38,72,72,{c:'#ffffff'}),P('ellipse',38,38,54,54,{c:'#1c1c1e'}),P('lens',38,38,30,30),P('light',20,24,3.5,3.5,{c:'#ff3b30'}),P('light',56,24,3.5,3.5,{c:'#ff3b30'}),P('light',20,52,3.5,3.5,{c:'#ff3b30'}),P('light',56,52,3.5,3.5,{c:'#ff3b30'})],back:[P('rect',38,54,22,26,{c:'#c9ccd1',r:4}),P('port',38,24,9,3.2)]})},
+  {key:'sf_evcharger',name:'전기차 충전기 (모형)',cat:'안전·건물',make:()=>mk('sf_evcharger',110,230,45,14,'#ffffff',{front:[P('panel',55,115,110,230,{c:'#ffffff',c2:'#dfe3ec',r:0}),P('screen',55,54,78,64,{c:'#34c759',c2:'#0a84ff',r:6}),P('batt',55,44,34,16,{c:'#ffffff'}),P('text',55,66,54,10,{t:'충전 중 85%',c:'#ffffff'}),P('ledbar',55,98,74,5,{c:'#34c759'}),P('sensor',55,126,24,24,{c:'#2b2b2e'}),P('icon',55,126,14,14,{e:'💳'}),P('ellipse',55,172,34,34,{c:'#1c1c1e'}),P('plug',55,172,18,22,{c:'#ff9500'})]})},
+
 ];
 const PHONELIKE=new Set(TEMPLATES.filter(t=>t.apps).map(t=>t.key));
 const TPLNAME={...Object.fromEntries(TEMPLATES.map(t=>[t.key,t.name])),photo:'사진 도안'};
@@ -816,15 +1003,28 @@ function showGallery(){const tab=VARG==='shelf'?'shelf':'bench';VARG=tab;db.last
   document.querySelectorAll('[data-tab2]').forEach(b=>b.onclick=()=>{sfx.pop();go('gallery',b.dataset.tab2)});
 }
 let TCAT='휴대폰';
+let TQ='';
 function showTemplates(){
   hdr(`<button class="hb" data-act="home">◀ <span class="lb">작업대</span></button><h1>무엇을 만들까요?</h1>${sndBtn()}`);
-  const all=allTpl(),list=all.filter(t=>t.cat===TCAT),groups=[...new Set(list.map(t=>t.group||''))].sort((a,b)=>(b.startsWith('👩‍🏫')?1:0)-(a.startsWith('👩‍🏫')?1:0));
+  const all=allTpl(),q=TQ.trim().toLowerCase();
+  const list=q?all.filter(t=>t.key!=='blank'&&(t.name.toLowerCase().includes(q)||t.cat.toLowerCase().includes(q)||(t.group||'').toLowerCase().includes(q))):all.filter(t=>t.cat===TCAT);
+  const groups=[...new Set(list.map(t=>q?t.cat:(t.group||'')))].sort((a,b)=>(b.startsWith('👩‍🏫')?1:0)-(a.startsWith('👩‍🏫')?1:0));
   const card=t=>{const pr=t.make();return `<button class="card" data-t="${t.key}">${t.custom&&TEACHER?`<span class="del" data-tdel="${t.cid}" role="button">🗑️</span>`:''}${t.custom?'<span class="badge2">👩‍🏫 선생님 도안</span>':''}<div class="th">${thumbSVG(pr,'t'+t.key)}</div><b>${t.name}</b><small>${fmt(pr.w)}×${fmt(pr.h)}×${fmt(pr.d)}mm</small></button>`};
-  $('#view').innerHTML=`<div class="scroll"><div class="cats tcats">${TCATS.map(c=>`<button data-tc="${c}" class="${c===TCAT?'on':''}">${c} <small>${all.filter(t=>t.cat===c).length}</small></button>`).join('')}</div>
-    ${groups.map(g=>`${g?`<h3 class="tgroup">${g}</h3>`:''}<div class="grid">${list.filter(t=>(t.group||'')===g).map(card).join('')}</div>`).join('')}
+  $('#view').innerHTML=`<div class="scroll">
+    <div style="max-width:620px;margin:0 auto 12px;display:flex;gap:8px;align-items:center">
+      <input class="txt" id="tplQ" value="${esc(TQ)}" placeholder="🔍 기기 이름 찾기 (예: 로봇, 드론, 냉장고, 게임기)" style="font-size:19px;padding:10px 14px;border-radius:16px;border:3px solid var(--line);background:#fff">
+      ${TQ?`<button class="hb" id="tplQClr" style="background:#ffe4e1">✖ 지우기</button>`:''}
+    </div>
+    ${q?'':`<div class="cats tcats">${TCATS.map(c=>`<button data-tc="${c}" class="${c===TCAT?'on':''}">${c} <small>${all.filter(t=>t.cat===c).length}</small></button>`).join('')}</div>`}
+    ${list.length?groups.map(g=>`${g?`<h3 class="tgroup">${g}</h3>`:''}<div class="grid">${list.filter(t=>(q?t.cat:(t.group||''))===g).map(card).join('')}</div>`).join(''):`<div class="empty">'${esc(TQ)}' 기기를 찾지 못했어요.<br>다른 이름으로 찾아보거나 아래에서 골라 봐요!</div>`}
     <h3 class="tgroup">처음부터</h3><div class="grid">${card(TEMPLATES[0])}</div>
     <div class="sub" style="margin-top:18px">회사 이름은 비슷한 모양을 찾기 쉽게 붙인 거예요. 상표 그림(로고)은 넣지 않았어요.</div></div>`;
-  say('무엇을 만들까요?');
+  if(!q)say('무엇을 만들까요?');
+  const qi=$('#tplQ');
+  if(qi){
+    qi.oninput=()=>{const pos=qi.selectionStart;TQ=qi.value;showTemplates();const nqi=$('#tplQ');if(nqi){nqi.focus();nqi.setSelectionRange(pos,pos)}};
+  }
+  const qclr=$('#tplQClr');if(qclr)qclr.onclick=()=>{TQ='';sfx.pop();showTemplates()};
   document.querySelectorAll('[data-tc]').forEach(b=>b.onclick=()=>{TCAT=b.dataset.tc;sfx.pop();say(TCAT);showTemplates()});
   document.querySelectorAll('[data-tdel]').forEach(b=>{let sure=false;b.onclick=e=>{e.stopPropagation();if(!sure){sure=true;b.textContent='한 번 더 누르면 지워져요';return}deleteTemplate(b.dataset.tdel)}});
   syncTemplates(true);
@@ -861,14 +1061,14 @@ function showEditor(){const pr=db.projects.find(p=>p.id===VARG);if(!pr){go('gall
   say('공방이에요. 부품을 끌어서 붙여요.')}
 const curFace=()=>E.pr.faces[E.face];
 const selPart=()=>E.sel?curFace().find(p=>p.id===E.sel):null;
-function snap(){return JSON.stringify({w:E.pr.w,h:E.pr.h,d:E.pr.d,r:E.pr.r,body:E.pr.body,faces:E.pr.faces})}
+function snap(){return JSON.stringify({w:E.pr.w,h:E.pr.h,d:E.pr.d,r:E.pr.r,body:E.pr.body,bmat:E.pr.bmat||'plastic',faces:E.pr.faces})}
 function pushHist(){E.hist.push(snap());if(E.hist.length>80)E.hist.shift();E.redo=[];updUR()}
 function restore(s){Object.assign(E.pr,JSON.parse(s))}
 EDA.undo=()=>{if(!E.hist.length)return;E.redo.push(snap());restore(E.hist.pop());if(!selPart())E.sel=null;changed(true);sfx.pop()};
 EDA.redo=()=>{if(!E.redo.length)return;E.hist.push(snap());restore(E.redo.pop());if(!selPart())E.sel=null;changed(true);sfx.pop()};
 EDA.to3d=()=>{sfx.pop();go('viewer',E.pr.id+'|edit')};
 EDA.finish=()=>finishDialog();
-EDA.regtpl=()=>{const pr=E.pr;const meta=pr.forTpl||{};registerDialog({w:pr.w,h:pr.h,d:pr.d,r:pr.r,body:pr.body,faces:pr.faces},{name:pr.name||meta.name||TPLNAME[pr.tpl]||'',cat:meta.cat||(TEMPLATES.find(t=>t.key===pr.tpl)||{}).cat||'',group:meta.group||''},null,pr)};
+EDA.regtpl=()=>{const pr=E.pr;const meta=pr.forTpl||{};registerDialog({w:pr.w,h:pr.h,d:pr.d,r:pr.r,body:pr.body,bmat:pr.bmat||'plastic',faces:pr.faces},{name:pr.name||meta.name||TPLNAME[pr.tpl]||'',cat:meta.cat||(TEMPLATES.find(t=>t.key===pr.tpl)||{}).cat||'',group:meta.group||''},null,pr)};
 function updUR(){[['#bU','#undoB',E.hist],['#bR','#redoB',E.redo]].forEach(([a,b,h])=>{const x=$(a),y=$(b);if(x)x.disabled=!h.length;if(y){y.disabled=!h.length;y.style.opacity=h.length?1:.4}})}
 let edT;
 function edit(fn){if(!edT)pushHist();clearTimeout(edT);edT=setTimeout(()=>edT=null,700);fn();changed(false)}
@@ -998,6 +1198,7 @@ function drawPanel(){const el=$('#pbody');if(!el)return;if(E.sel==='BODY'&&E.tab
   if(E.tab==='body'){const pr=E.pr;el.innerHTML=`<div class="hintbox">💡 그림에서 몸체를 눌러도 고칠 수 있어요. 주황 손잡이를 끌면 크기가 바뀌어요.</div><h4>몸체 크기 (mm)</h4><div class="nums">${numB('w','가로')}${numB('h','세로')}${numB('d','두께')}${numB('r','모서리 둥글기')}</div>
     <h4>빠른 모양</h4><div class="acts"><button data-sh="0">⬛ 각진 네모</button><button data-sh="1">▢ 둥근 네모</button><button data-sh="2">⚪ 동그라미</button></div>
     <h4>몸 색깔</h4>${colorRow('body',pr.body)}
+    <h4>몸체 재질 <small>3D에서 질감이 달라져요</small></h4>${matRow('data-bmat',pr.bmat||'plastic')}
     <div class="hintbox" style="margin-top:14px">모서리가 둥글면 옆면의 빗금 부분은 휘어진 곳이에요. 3D에서는 그곳에 붙인 부품이 보이지 않아요.</div>`;bindPanel(el);return}
   const p=selPart();
   if(!p){el.innerHTML=`<div class="empty" style="margin-top:30px">부품을 눌러서 골라요 👆</div><div class="hintbox" style="margin-top:20px">부품을 누르면 그림 아래에 버튼이 나와요.<br>파란 ✥ 손잡이를 끌면 쉽게 옮겨져요.<br>⬅️⬆️⬇️➡️ 옮기기 · 🔍 크게 · 🔎 작게 · ↺↻ 돌리기<br>📄 복제 · 🗑️ 지우기 · ✔️ 다 했어요<br>꾹 누르고 있으면 계속 움직여요.</div>`;return}
@@ -1016,6 +1217,7 @@ function drawPanel(){const el=$('#pbody');if(!el)return;if(E.sel==='BODY'&&E.tab
     ${has('e')?`<h4>그림</h4><div class="emo">${(p.type==='app'?APP_EMO:EMOJI).map(x=>`<button data-e="${x}" class="${p.e===x?'on':''}">${x}</button>`).join('')}</div><h4>그림 대신 글자 넣기 <small>1~3글자</small></h4><input class="txt" id="eIn" maxlength="3" placeholder="예) 진">`:''}
     ${has('c')?`<h4>${p.type==='led'?'글자 색':p.type==='screen'?'위쪽 색':'색깔'}</h4>${colorRow('c',p.c)}`:''}
     ${has('c2')?`<h4>${p.type==='led'?'바탕 색':'아래쪽 색'}</h4>${colorRow('c2',p.c2)}`:''}
+    ${has('c')&&!['text','tbox','line','seam','led','clock','batt','signal','progress','qr','barcode'].includes(p.type)?`<h4>부품 재질 <small>3D에서 질감이 달라져요</small></h4>${matRow('data-pmat',p.mat||'plastic')}`:''}
     ${has('r')?`<h4>모서리 둥글기</h4><input type="range" id="rIn" min="0" max="${r2(Math.min(p.w,p.h)/2)}" step=".1" value="${p.r||0}">`:''}
     <h4>정렬</h4><div class="acts"><button data-a="cx">↔ 가로 가운데</button><button data-a="cy">↕ 세로 가운데</button></div>
     <h4>겹침 순서</h4><div class="acts"><button data-a="bottom">⏬ 맨 뒤</button><button data-a="down">🔽 뒤로</button><button data-a="up">🔼 앞으로</button><button data-a="top">⏫ 맨 앞</button></div>`;
@@ -1036,6 +1238,8 @@ function bindPanel(el){
   el.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{const m=Math.min(E.pr.w,E.pr.h);edit(()=>{E.pr.r=r2([0,m*.12,m/2][+b.dataset.sh])});sfx.pop()});
   el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const k=b.dataset.c,v=b.dataset.v;sfx.pop();pushRecent(v);if(k==='body')edit(()=>E.pr.body=v);else{const p=selPart();edit(()=>p[k]=v)}el.querySelectorAll(`[data-c="${k}"]`).forEach(x=>x.classList.toggle('on',x===b))});
   el.querySelectorAll('[data-cc]').forEach(i=>{i.oninput=()=>{const k=i.dataset.cc;if(k==='body')edit(()=>E.pr.body=i.value);else{const p=selPart();edit(()=>p[k]=i.value)}};i.onchange=()=>pushRecent(i.value)});
+  el.querySelectorAll('[data-bmat]').forEach(b=>b.onclick=()=>{const v=b.dataset.bmat;sfx.pop();edit(()=>E.pr.bmat=v);say(matName(v));drawPanel()});
+  el.querySelectorAll('[data-pmat]').forEach(b=>b.onclick=()=>{const p=selPart(),v=b.dataset.pmat;sfx.pop();edit(()=>p.mat=v);say(matName(v));drawPanel()});
   el.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{const p=selPart();edit(()=>p.e=b.dataset.e);sfx.pop();el.querySelectorAll('[data-e]').forEach(x=>x.classList.toggle('on',x===b))});
   const t=el.querySelector('#tIn');if(t)t.oninput=()=>{const p=selPart();edit(()=>p.t=t.value)};
   const tb=el.querySelector('#tbIn');if(tb)tb.oninput=()=>{const p=selPart();edit(()=>{p.t=tb.value;autoFit(p)})};
@@ -1269,50 +1473,355 @@ function showViewer(){const [id,from]=String(VARG).split('|');const pr=db.projec
 function finishDialogFor(pr){$('#box').className='box';$('#box').innerHTML=`<h2>✏️ 이름·소개</h2><label>작품 이름</label><input class="txt" id="fN" maxlength="20" value="${esc(pr.name)}"><label>소개</label><textarea id="fI" maxlength="200">${esc(pr.intro)}</textarea><div class="row"><button id="fC">취소</button><button class="go" id="fO">저장</button></div>`;
   $('#ov').classList.add('show');$('#fC').onclick=()=>$('#ov').classList.remove('show');
   $('#fO').onclick=()=>{pr.name=$('#fN').value.trim()||pr.name;pr.intro=$('#fI').value.trim();pr.updated=Date.now();saveNow();if(pr.done)autoSend(pr,true);sfx.pop();go('viewer',pr.id)}}
-function faceTexture(pr,f){return new Promise(res=>{const[W,H]=faceDims(pr,f),main=f==='front'||f==='back',zs=main?null:curvedZones(pr,f);
+const EXTRUDE_TYPES=new Set(['btnc','btnr','key','keypad','dpad','toggle','slider','dial','knob','lens','cam3','handle','antenna','foot','wheel','hinge','screw','light','ledbar','fan']);
+
+function faceTexture(pr,f,skip3D=false){return new Promise(res=>{const[W,H]=faceDims(pr,f),main=f==='front'||f==='back';
   let vb=[0,0,W,H];const r=bodyR(pr),rw=Math.max(0,Math.min(pr.r,pr.w/2,pr.h/2));
   if(f==='left'||f==='right')vb=[0,r,W,Math.max(.1,H-2*r)];if(f==='top'||f==='bottom')vb=[rw,0,Math.max(.1,W-2*rw),H];
   const ppm=Math.min(16,2560/Math.max(vb[2],vb[3])),cw=Math.max(2,Math.round(vb[2]*ppm)),ch=Math.max(2,Math.round(vb[3]*ppm));
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${cw}" height="${ch}" viewBox="${vb.join(' ')}">${faceContent(pr,f,'X'+f,main)}</svg>`;
+  const filteredPr=skip3D?{...pr,faces:{...pr.faces,[f]:(pr.faces[f]||[]).filter(p=>!EXTRUDE_TYPES.has(p.type))}}:pr;
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${cw}" height="${ch}" viewBox="${vb.join(' ')}">${faceContent(filteredPr,f,'X'+f,main)}</svg>`;
   const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=cw;c.height=ch;c.getContext('2d').drawImage(img,0,0,cw,ch);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;res(t)};img.onerror=()=>res(null);
   img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)})}
+
+function partTopTexture(p){return new Promise(res=>{
+  const ppm=Math.min(24,512/Math.max(p.w,p.h,1));
+  const cw=Math.max(16,Math.round(p.w*ppm)),ch=Math.max(16,Math.round(p.h*ppm));
+  const prev=REAL_MODE;REAL_MODE=true;
+  const inner=partInner({...p,id:'top_'+p.id},'tp');
+  REAL_MODE=prev;
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${cw}" height="${ch}" viewBox="${-p.w/2} ${-p.h/2} ${p.w} ${p.h}">${inner}</svg>`;
+  const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=cw;c.height=ch;c.getContext('2d').drawImage(img,0,0,cw,ch);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;res(t)};img.onerror=()=>res(null);
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)})}
+
+function makeStudioEnv(ren){
+  if(!THREE.PMREMGenerator)return null;
+  try{
+    const pmrem=new THREE.PMREMGenerator(ren);
+    const sc=new THREE.Scene();
+    sc.background=new THREE.Color(0xf6f2ea);
+    const addPanel=(col,pos,rot,sx,sy)=>{
+      const m=new THREE.Mesh(new THREE.PlaneGeometry(sx,sy),new THREE.MeshBasicMaterial({color:col,side:THREE.DoubleSide}));
+      m.position.set(...pos);m.rotation.set(...rot);sc.add(m);
+    };
+    addPanel(0xffffff,[0,28,18],[Math.PI/3,0,0],55,35);
+    addPanel(0xfff4e0,[-28,12,15],[0,Math.PI/3,0],35,35);
+    addPanel(0xdcebff,[28,8,-15],[0,-Math.PI/2.5,0],35,35);
+    addPanel(0x9a8f80,[0,-25,0],[-Math.PI/2,0,0],70,70);
+    const rt=pmrem.fromScene(sc,0.04);
+    pmrem.dispose();
+    return rt;
+  }catch(e){return null;}
+}
+
+function add3DPartMesh(grp,pr,f,p,animList,hitTargets){
+  const {w,h,d}=pr;
+  const [FW,FH]=faceDims(pr,f);
+  const zs=curvedZones(pr,f);
+  for(const [zx,zy,zw,zh] of zs){
+    if(p.x>=zx && p.x<=zx+zw && p.y>=zy && p.y<=zy+zh)return;
+  }
+  const scaleRef=Math.max(0.35,Math.min(w,h,d)/12);
+  let dz=0,shape='box',rough=0.35,metal=0.15,colHex=p.c||'#3a3a3c',emissive=null,opacity=1,hasCap=false;
+  switch(p.type){
+    case'btnc':case'knob':case'dial':
+      dz=Math.min(2.4,0.85*scaleRef);shape='cyl';rough=p.type==='dial'||p.type==='knob'?0.22:0.32;metal=p.type==='dial'||p.type==='knob'?0.75:0.15;hasCap=(p.type==='dial'||!!p.t);break;
+    case'btnr':case'key':
+      dz=Math.min(2.0,0.7*scaleRef);shape='rbox';rough=0.32;metal=0.12;hasCap=!!p.t;break;
+    case'keypad':
+      dz=Math.min(2.0,0.72*scaleRef);shape='keypad';rough=0.32;metal=0.12;break;
+    case'dpad':
+      dz=Math.min(2.1,0.75*scaleRef);shape='dpad';rough=0.32;metal=0.12;hasCap=true;break;
+    case'toggle':case'slider':
+      dz=Math.min(2.0,0.7*scaleRef);shape='rbox';rough=0.32;metal=0.12;hasCap=true;break;
+    case'lens':
+      dz=Math.min(2.6,0.95*scaleRef);shape='lens';rough=0.12;metal=0.85;colHex='#22252c';break;
+    case'cam3':
+      dz=Math.min(2.0,0.75*scaleRef);shape='cam3';rough=0.18;metal=0.65;break;
+    case'fan':
+      dz=Math.min(1.6,0.55*scaleRef);shape='fan';rough=0.28;metal=0.2;break;
+    case'handle':case'antenna':case'foot':case'wheel':case'hinge':
+      dz=Math.min(3.5,1.2*scaleRef);shape=p.type==='wheel'?'cyl':'rbox';rough=0.3;metal=p.type==='hinge'||p.type==='antenna'?0.8:0.2;hasCap=(p.type==='wheel');break;
+    case'screw':
+      dz=Math.min(0.8,0.35*scaleRef);shape='cyl';rough=0.2;metal=0.9;hasCap=true;break;
+    case'light':case'ledbar':
+      dz=Math.min(0.65,0.3*scaleRef);shape=p.type==='light'?'cyl':'rbox';rough=0.15;metal=0.05;emissive=p.c;break;
+    case'screen':case'glass':case'led':
+      dz=0.14;shape='glass';rough=0.06;metal=0.05;opacity=0.14;colHex='#ffffff';break;
+    default:
+      return;
+  }
+  if(p.mat==='metal'){rough=0.18;metal=0.88;}
+  else if(p.mat==='glass'){rough=0.05;metal=0.08;opacity=Math.min(opacity,0.52);}
+  else if(p.mat==='plastic'){rough=0.42;metal=0.08;}
+  const u=p.x-FW/2, v=FH/2-p.y;
+  const gPart=new THREE.Group();
+  const rotZ=-(p.rot||0)*Math.PI/180;
+  if(f==='front'){gPart.position.set(u,v,d/2+0.06);gPart.rotation.set(0,0,rotZ);}
+  else if(f==='back'){gPart.position.set(-u,v,-d/2-0.06);gPart.rotation.set(0,Math.PI,rotZ);}
+  else if(f==='right'){gPart.position.set(w/2+0.06,v,-u);gPart.rotation.set(0,Math.PI/2,rotZ);}
+  else if(f==='left'){gPart.position.set(-w/2-0.06,v,u);gPart.rotation.set(0,-Math.PI/2,rotZ);}
+  else if(f==='top'){gPart.position.set(u,h/2+0.06,-v);gPart.rotation.set(-Math.PI/2,0,rotZ);}
+  else if(f==='bottom'){gPart.position.set(u,-h/2-0.06,v);gPart.rotation.set(Math.PI/2,0,rotZ);}
+
+  const inner=new THREE.Group();
+  gPart.add(inner);
+
+  const makeMat=(hex,rgh,mtl,em,op)=>new THREE.MeshStandardMaterial({
+    color:new THREE.Color(hex).convertSRGBToLinear(),
+    roughness:rgh,metalness:mtl,
+    ...(em?{emissive:new THREE.Color(em).convertSRGBToLinear(),emissiveIntensity:0.75}:{}),
+    ...(op<1?{transparent:true,opacity:op,depthWrite:false}:{})
+  });
+
+  const attachTopCap=(targetGrp,pw,ph,zTop)=>{
+    const capMat=new THREE.MeshStandardMaterial({transparent:true,opacity:0,roughness:rough,metalness:metal*0.5,depthWrite:false});
+    const cap=new THREE.Mesh(new THREE.PlaneGeometry(pw,ph),capMat);
+    cap.position.z=zTop+0.04;
+    targetGrp.add(cap);
+    partTopTexture({...p,w:pw,h:ph}).then(t=>{if(!t)return;capMat.map=t;capMat.opacity=1;capMat.needsUpdate=true});
+  };
+
+  if(shape==='cyl'){
+    const geo=new THREE.CylinderGeometry(0.5,0.5,dz,28);
+    geo.rotateX(Math.PI/2);
+    const mat=makeMat(colHex,rough,metal,emissive,opacity);
+    const mesh=new THREE.Mesh(geo,mat);
+    mesh.scale.set(p.w,p.h,1);
+    mesh.position.z=dz/2;
+    inner.add(mesh);
+    if(hasCap)attachTopCap(inner,p.w,p.h,dz);
+    if(emissive)animList.push({kind:'led',mat,baseCol:colHex});
+  }else if(shape==='rbox'){
+    const rad=Math.min(p.r||Math.min(p.w,p.h)*0.18,p.w/2-0.01,p.h/2-0.01);
+    const sh=new THREE.Shape(),bx=-p.w/2,by=-p.h/2;
+    if(rad>0.02){sh.moveTo(bx+rad,by);sh.absarc(bx+p.w-rad,by+rad,rad,-Math.PI/2,0,false);sh.absarc(bx+p.w-rad,by+p.h-rad,rad,0,Math.PI/2,false);sh.absarc(bx+rad,by+p.h-rad,rad,Math.PI/2,Math.PI,false);sh.absarc(bx+rad,by+rad,rad,Math.PI,Math.PI*1.5,false);}
+    else{sh.moveTo(bx,by);sh.lineTo(bx+p.w,by);sh.lineTo(bx+p.w,by+p.h);sh.lineTo(bx,by+p.h);sh.lineTo(bx,by);}
+    const bevel=Math.min(0.25,dz*0.25,p.w*0.08,p.h*0.08);
+    const geo=new THREE.ExtrudeGeometry(sh,{depth:Math.max(0.05,dz-bevel),bevelEnabled:bevel>0.02,bevelThickness:bevel,bevelSize:bevel,bevelSegments:2,curveSegments:16});
+    const mat=makeMat(colHex,rough,metal,emissive,opacity);
+    const mesh=new THREE.Mesh(geo,mat);
+    inner.add(mesh);
+    if(hasCap)attachTopCap(inner,p.w,p.h,dz);
+    if(emissive)animList.push({kind:'led',mat,baseCol:colHex});
+  }else if(shape==='keypad'){
+    // Render 12 individual 3D raised keys with crisp top labels!
+    const L='123456789*0#';
+    const cw=p.w/3,ch=p.h/4,kw=cw*0.82,kh=ch*0.78;
+    const rad=Math.min(kw,kh)*0.18;
+    const sh=new THREE.Shape(),bx=-kw/2,by=-kh/2;
+    sh.moveTo(bx+rad,by);sh.absarc(bx+kw-rad,by+rad,rad,-Math.PI/2,0,false);sh.absarc(bx+kw-rad,by+kh-rad,rad,0,Math.PI/2,false);sh.absarc(bx+rad,by+kh-rad,rad,Math.PI/2,Math.PI,false);sh.absarc(bx+rad,by+rad,rad,Math.PI,Math.PI*1.5,false);
+    const bevel=Math.min(0.18,dz*0.22);
+    const geo=new THREE.ExtrudeGeometry(sh,{depth:Math.max(0.05,dz-bevel),bevelEnabled:bevel>0.02,bevelThickness:bevel,bevelSize:bevel,bevelSegments:2,curveSegments:10});
+    const keyMat=makeMat(colHex,rough,metal,null,1);
+    for(let i=0;i<12;i++){
+      const kx=-p.w/2+cw*(i%3)+cw/2,ky=p.h/2-ch*Math.floor(i/3)-ch/2;
+      const kGrp=new THREE.Group();kGrp.position.set(kx,ky,0);
+      kGrp.add(new THREE.Mesh(geo,keyMat));
+      const capMat=new THREE.MeshStandardMaterial({transparent:true,opacity:0,roughness:rough,depthWrite:false});
+      const cap=new THREE.Mesh(new THREE.PlaneGeometry(kw,kh),capMat);cap.position.z=dz+0.04;
+      kGrp.add(cap);
+      partTopTexture({type:'btnr',id:p.id+'_k'+i,w:kw,h:kh,c:colHex,t:L[i],r:rad}).then(t=>{if(!t)return;capMat.map=t;capMat.opacity=1;capMat.needsUpdate=true});
+      inner.add(kGrp);
+      kGrp.userData={interactive:'btn',part:p,inner:kGrp,press:0};
+      hitTargets.push(kGrp);
+    }
+  }else if(shape==='dpad'){
+    // Cross-shaped extruded D-Pad with crisp directional arrows on top
+    const a=p.w/3,b=p.h/3,hw=p.w/2,hh=p.h/2;
+    const sh=new THREE.Shape();
+    sh.moveTo(-hw+a,hh);sh.lineTo(-hw+2*a,hh);sh.lineTo(-hw+2*a,hh-b);sh.lineTo(hw,hh-b);
+    sh.lineTo(hw,-hh+b);sh.lineTo(-hw+2*a,-hh+b);sh.lineTo(-hw+2*a,-hh);sh.lineTo(-hw+a,-hh);
+    sh.lineTo(-hw+a,-hh+b);sh.lineTo(-hw,-hh+b);sh.lineTo(-hw,hh-b);sh.lineTo(-hw+a,hh-b);sh.closePath();
+    const bevel=Math.min(0.2,dz*0.22);
+    const geo=new THREE.ExtrudeGeometry(sh,{depth:Math.max(0.05,dz-bevel),bevelEnabled:bevel>0.02,bevelThickness:bevel,bevelSize:bevel,bevelSegments:2});
+    inner.add(new THREE.Mesh(geo,makeMat(colHex,rough,metal,null,1)));
+    attachTopCap(inner,p.w,p.h,dz);
+  }else if(shape==='fan'){
+    // 3D Hub + 3 angled spinning blades!
+    const m0=Math.min(p.w,p.h),rad=m0/2;
+    const hubGeo=new THREE.CylinderGeometry(rad*0.18,rad*0.18,dz*1.2,20);hubGeo.rotateX(Math.PI/2);
+    inner.add(new THREE.Mesh(hubGeo,makeMat('#e6e6ec',0.25,0.6,null,1)));
+    const bMat=makeMat(colHex,0.3,0.15,null,0.95);
+    const bladeGeo=new THREE.BoxGeometry(rad*0.36,rad*0.76,Math.max(0.15,dz*0.22));
+    for(const deg of [0,120,240]){
+      const bHolder=new THREE.Group();bHolder.rotation.z=deg*Math.PI/180;
+      const bm=new THREE.Mesh(bladeGeo,bMat);
+      bm.position.set(rad*0.06,rad*0.5,dz*0.55);
+      bm.rotation.y=0.35;
+      bHolder.add(bm);
+      inner.add(bHolder);
+    }
+    inner.scale.set(p.w/m0,p.h/m0,1);
+    animList.push({kind:'fan',inner,speed:0.18});
+  }else if(shape==='lens'){
+    const ringGeo=new THREE.CylinderGeometry(0.5,0.5,dz,32);ringGeo.rotateX(Math.PI/2);
+    const ring=new THREE.Mesh(ringGeo,makeMat('#8e939e',0.18,0.92,null,1));
+    ring.scale.set(p.w,p.h,1);ring.position.z=dz/2;inner.add(ring);
+    const barrelGeo=new THREE.CylinderGeometry(0.42,0.42,dz*1.04,28);barrelGeo.rotateX(Math.PI/2);
+    const barrel=new THREE.Mesh(barrelGeo,makeMat('#14161c',0.35,0.2,null,1));
+    barrel.scale.set(p.w,p.h,1);barrel.position.z=dz*0.52;inner.add(barrel);
+    const glassGeo=new THREE.SphereGeometry(0.32,24,16,0,Math.PI*2,0,Math.PI*0.45);glassGeo.rotateX(Math.PI/2);
+    const glass=new THREE.Mesh(glassGeo,makeMat('#1a3b7a',0.05,0.1,'#0d2654',0.92));
+    glass.scale.set(p.w,p.h,dz*0.65);glass.position.z=dz*0.85;inner.add(glass);
+  }else if(shape==='cam3'){
+    const rad=Math.min(p.r||Math.min(p.w,p.h)*0.22,p.w/2-0.01,p.h/2-0.01);
+    const sh=new THREE.Shape(),bx=-p.w/2,by=-p.h/2;
+    sh.moveTo(bx+rad,by);sh.absarc(bx+p.w-rad,by+rad,rad,-Math.PI/2,0,false);sh.absarc(bx+p.w-rad,by+p.h-rad,rad,0,Math.PI/2,false);sh.absarc(bx+rad,by+p.h-rad,rad,Math.PI/2,Math.PI,false);sh.absarc(bx+rad,by+rad,rad,Math.PI,Math.PI*1.5,false);
+    const geo=new THREE.ExtrudeGeometry(sh,{depth:dz*0.65,bevelEnabled:true,bevelThickness:0.2,bevelSize:0.2,bevelSegments:2,curveSegments:16});
+    inner.add(new THREE.Mesh(geo,makeMat(colHex,0.22,0.5,null,1)));
+    const m0=Math.min(p.w,p.h);
+    [[-0.24,0.24],[-0.24,-0.24],[0.24,0]].forEach(([ax,by2])=>{
+      const sub=new THREE.Group();sub.position.set(ax*p.w,by2*p.h,dz*0.65);
+      const rg=new THREE.CylinderGeometry(m0*0.19,m0*0.19,dz*0.55,24);rg.rotateX(Math.PI/2);
+      const rm=new THREE.Mesh(rg,makeMat('#9ea3ae',0.18,0.9,null,1));rm.position.z=dz*0.27;sub.add(rm);
+      const gg=new THREE.CylinderGeometry(m0*0.13,m0*0.13,dz*0.58,20);gg.rotateX(Math.PI/2);
+      const gm=new THREE.Mesh(gg,makeMat('#15326b',0.06,0.1,'#0a1d42',1));gm.position.z=dz*0.28;sub.add(gm);
+      inner.add(sub);
+    });
+  }else if(shape==='glass'){
+    const mesh=new THREE.Mesh(new THREE.PlaneGeometry(p.w,p.h),makeMat('#ffffff',0.05,0.05,null,0.13));
+    mesh.position.z=0.05;inner.add(mesh);
+    if(p.type==='screen'||p.type==='led'){
+      const glowMat=new THREE.MeshBasicMaterial({color:new THREE.Color(p.c||'#5ac8fa').convertSRGBToLinear(),transparent:true,opacity:0,depthWrite:false});
+      const glow=new THREE.Mesh(new THREE.PlaneGeometry(p.w*0.98,p.h*0.98),glowMat);
+      glow.position.z=0.02;inner.add(glow);
+      animList.push({kind:'screen',mat:glowMat});
+    }
+  }
+
+  // Register interactive hit targets
+  if(['btnc','btnr','key','dpad','toggle','slider','dial','knob','fan','screen','led'].includes(p.type)){
+    const kind=p.type==='fan'?'fan':(p.type==='dial'||p.type==='knob')?'dial':(p.type==='screen'||p.type==='led')?'power':'btn';
+    gPart.userData={interactive:kind,part:p,inner,press:0,rotAcc:0};
+    hitTargets.push(gPart);
+  }
+  grp.add(gPart);
+}
+
 function buildModel(pr){const g=new THREE.Group(),{w,h,d}=pr,r=Math.min(bodyR(pr),w/2-.01,h/2-.01);
+  const bev=Math.min(0.65,d*0.09,w*0.03,h*0.03);
   const s=new THREE.Shape(),x=-w/2,y=-h/2;
   if(r>0){s.moveTo(x+r,y);s.absarc(x+w-r,y+r,r,-Math.PI/2,0,false);s.absarc(x+w-r,y+h-r,r,0,Math.PI/2,false);s.absarc(x+r,y+h-r,r,Math.PI/2,Math.PI,false);s.absarc(x+r,y+r,r,Math.PI,Math.PI*1.5,false)}
   else{s.moveTo(x,y);s.lineTo(x+w,y);s.lineTo(x+w,y+h);s.lineTo(x,y+h);s.lineTo(x,y)}
-  const geo=new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:false,curveSegments:32});geo.translate(0,0,-d/2);
-  g.add(new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:new THREE.Color(pr.body).convertSRGBToLinear(),roughness:.5,metalness:.08})));
+  const coreD=Math.max(0.2,d-2*bev);
+  const geo=new THREE.ExtrudeGeometry(s,{depth:coreD,bevelEnabled:bev>0.04,bevelThickness:bev,bevelSize:bev*0.65,bevelSegments:3,curveSegments:32});geo.translate(0,0,-coreD/2);
+  const bodyL=lum(pr.body),bm=pr.bmat||'';
+  const isMetal=bm==='metal'||(!bm&&(pr.body.toLowerCase()==='#c9ccd1'||pr.body.toLowerCase()==='#d6d6da'||pr.body.toLowerCase()==='#8e8e93'));
+  const isGlass=bm==='glass';
+  g.add(new THREE.Mesh(geo,new THREE.MeshStandardMaterial({
+    color:new THREE.Color(pr.body).convertSRGBToLinear(),
+    roughness:isGlass?0.06:(isMetal?0.2:0.42),
+    metalness:isGlass?0.08:(isMetal?0.85:0.1),
+    ...(isGlass?{transparent:true,opacity:0.55}:{})
+  })));
   const o=.06,rw=Math.max(0,Math.min(pr.r,w/2,h/2)),PI=Math.PI;
   const F=[['front',w,h,[0,0,d/2+o],[0,0,0]],['back',w,h,[0,0,-d/2-o],[0,PI,0]],['right',d,h-2*r,[w/2+o,0,0],[0,PI/2,0]],['left',d,h-2*r,[-w/2-o,0,0],[0,-PI/2,0]],['top',w-2*rw,d,[0,h/2+o,0],[-PI/2,0,0]],['bottom',w-2*rw,d,[0,-h/2-o,0],[PI/2,0,0]]];
   F.forEach(([f,pw,ph,pos,rot])=>{if(pw<.2||ph<.2)return;if(f!=='front'&&f!=='back'&&!pr.faces[f].length)return;
-    const mat=new THREE.MeshStandardMaterial({transparent:true,opacity:0,roughness:.45,metalness:.05});const m=new THREE.Mesh(new THREE.PlaneGeometry(pw,ph),mat);m.position.set(...pos);m.rotation.set(...rot);g.add(m);
-    faceTexture(pr,f).then(t=>{if(!t)return;mat.map=t;mat.opacity=1;mat.needsUpdate=true})});
+    const mat=new THREE.MeshStandardMaterial({transparent:true,opacity:0,roughness:.35,metalness:.08});const m=new THREE.Mesh(new THREE.PlaneGeometry(pw,ph),mat);m.position.set(...pos);m.rotation.set(...rot);g.add(m);
+    faceTexture(pr,f,true).then(t=>{if(!t)return;mat.map=t;mat.opacity=1;mat.needsUpdate=true})});
+  const animList=[],hitTargets=[];
+  for(const [f] of FACES){
+    (pr.faces[f]||[]).forEach(p=>add3DPartMesh(g,pr,f,p,animList,hitTargets));
+  }
+  g.userData={animList,hitTargets};
   return g}
+
 function start3D(host,pr){stop3D();if(!window.THREE){host.insertAdjacentHTML('afterbegin','<div class="msg3d">3D를 불러오지 못했어요.<br>인터넷 연결을 확인해 주세요.</div>');return}
-  const ren=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});ren.setPixelRatio(Math.min(devicePixelRatio||1,2));ren.outputEncoding=THREE.sRGBEncoding;host.prepend(ren.domElement);
+  const ren=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});ren.setPixelRatio(Math.min(devicePixelRatio||1,2));ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.08;host.prepend(ren.domElement);
   const scene=new THREE.Scene(),max=Math.max(pr.w,pr.h,pr.d),cam=new THREE.PerspectiveCamera(32,1,max*.05,max*30);let dist=max*2.6;
-  scene.add(new THREE.HemisphereLight(0xffffff,0x9a8f80,.85));const dl=new THREE.DirectionalLight(0xffffff,.75);dl.position.set(max,max*1.5,max*2);scene.add(dl);const dl2=new THREE.DirectionalLight(0xffffff,.3);dl2.position.set(-max,-max*.5,-max*2);scene.add(dl2);
+  const envRT=makeStudioEnv(ren);
+  if(envRT)scene.environment=envRT.texture;
+  scene.add(new THREE.HemisphereLight(0xffffff,0x8c8275,.75));
+  const dl=new THREE.DirectionalLight(0xfffcf5,.95);dl.position.set(max*1.2,max*1.8,max*2.2);scene.add(dl);
+  const dl2=new THREE.DirectionalLight(0xdbeaff,.45);dl2.position.set(-max*1.4,max*.4,-max*1.8);scene.add(dl2);
+  const rim=new THREE.DirectionalLight(0xffffff,.35);rim.position.set(0,-max*1.5,max);scene.add(rim);
   const grp=buildModel(pr);scene.add(grp);
-  const S={rx:-.25,ry:.6,tx:-.25,ty:.6,spin:true,raf:0,drag:null,pts:new Map(),pinch:0};grp.rotation.set(S.rx,S.ry,0);
+  const {animList,hitTargets}=grp.userData;
+  if(hitTargets.length){
+    const tip=document.createElement('div');
+    tip.style.cssText='position:absolute;top:12px;left:50%;transform:translateX(-50%);background:#2b2b3acc;color:#fff;padding:6px 14px;border-radius:14px;font-size:15px;pointer-events:none;white-space:nowrap;z-index:5';
+    tip.textContent='👆 버튼이나 날개를 눌러 작동해 보세요!';
+    host.appendChild(tip);
+  }
+  const S={rx:-.25,ry:.6,tx:-.25,ty:.6,spin:true,raf:0,drag:null,downPt:null,pts:new Map(),pinch:0,powerOn:true,fanOn:true,tick:0};grp.rotation.set(S.rx,S.ry,0);
   const resize=()=>{const r=host.getBoundingClientRect();if(!r.width)return;ren.setSize(r.width,r.height,false);ren.domElement.style.width=r.width+'px';ren.domElement.style.height=r.height+'px';cam.aspect=r.width/r.height;
     dist=Math.hypot(pr.w,pr.h,pr.d)*.78/Math.tan(16*Math.PI/180)/Math.min(1,cam.aspect);cam.updateProjectionMatrix()};
   const ro=window.ResizeObserver?new ResizeObserver(resize):null;if(ro)ro.observe(host);resize();
   let zoom=1;
-  const loop=()=>{if(S.spin&&!S.drag)S.ty+=.008;S.rx+=(S.tx-S.rx)*.15;S.ry+=(S.ty-S.ry)*.15;grp.rotation.set(S.rx,S.ry,0);cam.position.set(0,0,dist*zoom);cam.lookAt(0,0,0);ren.render(scene,cam);S.raf=requestAnimationFrame(loop)};loop();
+  const loop=()=>{
+    S.tick+=0.05;
+    if(S.spin&&!S.drag)S.ty+=.008;
+    S.rx+=(S.tx-S.rx)*.15;S.ry+=(S.ty-S.ry)*.15;
+    grp.rotation.set(S.rx,S.ry,0);
+    // Animate 3D interactive parts
+    for(const item of animList){
+      if(item.kind==='fan'){
+        if(S.fanOn&&S.powerOn)item.inner.rotation.z+=item.speed;
+      }else if(item.kind==='led'){
+        const pulse=S.powerOn?(0.65+0.35*Math.sin(S.tick*1.8)):0;
+        item.mat.emissiveIntensity=pulse;
+      }else if(item.kind==='screen'){
+        item.mat.opacity=S.powerOn?0.06:0.72;
+        item.mat.color.setHex(S.powerOn?0xffffff:0x0a0b0e);
+      }
+    }
+    for(const ht of hitTargets){
+      const ud=ht.userData;
+      if(ud.press>0){
+        ud.press=Math.max(0,ud.press-0.12);
+        ud.inner.position.z=-Math.sin(ud.press*Math.PI)*0.55;
+      }
+      if(ud.rotAcc){
+        ud.inner.rotation.z+=ud.rotAcc*0.2;
+        ud.rotAcc*=0.8;
+        if(Math.abs(ud.rotAcc)<0.01)ud.rotAcc=0;
+      }
+    }
+    cam.position.set(0,0,dist*zoom);cam.lookAt(0,0,0);ren.render(scene,cam);S.raf=requestAnimationFrame(loop)};loop();
   const cv=ren.domElement,spinB=host.querySelector('[data-v=spin]');
   const setSpin=v=>{S.spin=v;if(spinB)spinB.classList.toggle('on',v)};
+  const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
+  const handleTap3D=(clientX,clientY)=>{
+    if(!hitTargets.length)return;
+    const r=cv.getBoundingClientRect();
+    ndc.x=((clientX-r.left)/r.width)*2-1;
+    ndc.y=-((clientY-r.top)/r.height)*2+1;
+    ray.setFromCamera(ndc,cam);
+    const hits=ray.intersectObjects(hitTargets,true);
+    if(!hits.length)return;
+    let obj=hits[0].object;
+    while(obj&&!obj.userData.interactive)obj=obj.parent;
+    if(!obj)return;
+    const ud=obj.userData;
+    if(ud.interactive==='fan'){
+      S.fanOn=!S.fanOn;sfx.pop();say(S.fanOn?'날개가 돌아요':'날개를 멈췄어요');toast(S.fanOn?'🌀 날개가 돌아가요!':'⏹️ 날개가 멈췄어요');
+    }else if(ud.interactive==='dial'){
+      ud.rotAcc=(ud.rotAcc||0)+Math.PI/3;tone(740,.06,'triangle',.1);toast('🎛️ 다이얼을 돌렸어요');
+    }else if(ud.interactive==='power'){
+      S.powerOn=!S.powerOn;sfx.pop();say(S.powerOn?'전원을 켰어요':'전원을 껐어요');toast(S.powerOn?'💡 화면이 켜졌어요':'🌙 화면이 꺼졌어요');
+    }else{
+      ud.press=1;
+      const lbl=ud.part&&ud.part.t?ud.part.t:'';
+      if(lbl==='⏻'||lbl==='POWER'){S.powerOn=!S.powerOn;toast(S.powerOn?'💡 전원이 켜졌어요':'🌙 전원이 꺼졌어요');}
+      tone(880,.05,'sine',.12);tone(1180,.04,'sine',.07,.03);
+      if(lbl)say(lbl);
+    }
+  };
   cv.addEventListener('pointerdown',e=>{S.pts.set(e.pointerId,{x:e.clientX,y:e.clientY});try{cv.setPointerCapture(e.pointerId)}catch(_){}
-    if(S.pts.size===1){S.drag={x:e.clientX,y:e.clientY};setSpin(false)}else{const a=[...S.pts.values()];S.pinch=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)/zoom;S.drag=null}});
+    if(S.pts.size===1){S.drag={x:e.clientX,y:e.clientY};S.downPt={x:e.clientX,y:e.clientY};setSpin(false)}else{const a=[...S.pts.values()];S.pinch=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)/zoom;S.drag=null;S.downPt=null}});
   cv.addEventListener('pointermove',e=>{if(!S.pts.has(e.pointerId))return;S.pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(S.pts.size>=2&&S.pinch){const a=[...S.pts.values()];zoom=clamp(S.pinch/Math.max(1,Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)),.3,3);return}
     if(S.drag){S.ty+=(e.clientX-S.drag.x)*.01;S.tx=clamp(S.tx+(e.clientY-S.drag.y)*.01,-1.57,1.57);S.drag={x:e.clientX,y:e.clientY}}});
-  const up=e=>{S.pts.delete(e.pointerId);if(S.pts.size===0){S.drag=null;S.pinch=0}};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  const up=e=>{S.pts.delete(e.pointerId);
+    if(S.downPt&&Math.hypot(e.clientX-S.downPt.x,e.clientY-S.downPt.y)<8)handleTap3D(e.clientX,e.clientY);
+    if(S.pts.size===0){S.drag=null;S.downPt=null;S.pinch=0}};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
   cv.addEventListener('wheel',e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(e.deltaY*.001),.3,3)},{passive:false});
   host.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const v=b.dataset.v;sfx.pop();if(v==='spin'){setSpin(!S.spin);return}setSpin(false);
     const tgt={front:[0,0],back:[0,Math.PI],left:[0,Math.PI/2],right:[0,-Math.PI/2],top:[Math.PI/2,0],bottom:[-Math.PI/2,0]}[v];
     const n=Math.round((S.ty-tgt[1])/(2*Math.PI));S.tx=tgt[0];S.ty=tgt[1]+n*2*Math.PI;say(FNAME[v])});
-  T3={ren,ro,S,scene}}
-function stop3D(){if(!T3)return;cancelAnimationFrame(T3.S.raf);if(T3.ro)T3.ro.disconnect();T3.scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose()}});T3.ren.dispose();T3.ren.domElement.remove();T3=null}
+  T3={ren,ro,S,scene,envRT}}
+function stop3D(){if(!T3)return;cancelAnimationFrame(T3.S.raf);if(T3.ro)T3.ro.disconnect();if(T3.envRT)T3.envRT.dispose();T3.scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose()}});T3.ren.dispose();T3.ren.domElement.remove();T3=null}
 
 
 /* ================= 인쇄 ================= */
@@ -1321,7 +1830,15 @@ const PW=190,PH=277;
 function tabPoly(x1,y1,x2,y2,t,o){const L=Math.hypot(x2-x1,y2-y1),ux=(x2-x1)/L,uy=(y2-y1)/L,ins=Math.min(t*.9,L*.3);
   const a=[x1+ux*ins+o[0]*t,y1+uy*ins+o[1]*t],b=[x2-ux*ins+o[0]*t,y2-uy*ins+o[1]*t],cx=(x1+x2)/2+o[0]*t/2,cy=(y1+y2)/2+o[1]*t/2,fs=Math.min(t*.45,(L-2*ins)*.3);
   return `<polygon points="${x1},${y1} ${a[0]},${a[1]} ${b[0]},${b[1]} ${x2},${y2}" fill="#ececec" stroke="#222" stroke-width=".3"/>`+(fs>1.2?`<text x="${cx}" y="${cy}" font-size="${fs}" fill="#999" text-anchor="middle" dominant-baseline="central" font-family="${FONT}">풀</text>`:'')}
-function netFace(pr,f,pre){const[W,H]=faceDims(pr,f);return `<defs><clipPath id="${pre}c"><rect width="${W}" height="${H}"/></clipPath></defs><rect width="${W}" height="${H}" fill="${pr.body}"/><g clip-path="url(#${pre}c)">${pr.faces[f].map(p=>partSVG(p,pre)).join('')}</g>`}
+let PRINT_REAL=true;
+function netFace(pr,f,pre){const[W,H]=faceDims(pr,f);
+  const prev=REAL_MODE;REAL_MODE=PRINT_REAL;
+  /* 화면과 똑같이: 꾸미기 화면을 그리는 faceContent를 그대로 쓴다 (모서리만 각지게). 유리는 화면 바탕색이 비치므로 같은 색을 깐다 */
+  const body=PRINT_REAL
+    ?((pr.bmat==='glass'?`<rect width="${W}" height="${H}" fill="#d2cdc4"/>`:'')+faceContent({...pr,r:0},f,pre+'i'))
+    :`<rect width="${W}" height="${H}" fill="${pr.body}"/>${pr.faces[f].map(p=>partSVG(p,pre)).join('')}`;
+  const out=`<defs><clipPath id="${pre}o"><rect width="${W}" height="${H}"/></clipPath></defs><g clip-path="url(#${pre}o)">${body}</g>`;
+  REAL_MODE=prev;return out}
 function netSVGInner(pr,pre){const{w,h,d}=pr,t=clamp(Math.min(w,h,d)*.6,4,10);
   const P={left:[0,t+d],front:[d,t+d],right:[d+w,t+d],back:[2*d+w,t+d],top:[d,t],bottom:[d,t+d+h]};
   const[tx,ty]=P.top,[bx,by]=P.bottom,[kx,ky]=P.back,[lx,ly]=P.left,[rx,ry]=P.right;let s='';
@@ -1379,7 +1896,7 @@ function netPages(pr,scale){const plan=piecePlan(pr,scale),{L,mode,land}=plan,B=
       g+=`<g transform="translate(${it.x} ${it.y})${it.rot?` translate(${dw} 0) rotate(90)`:''} scale(${scale})">${p.svg}</g>`;
       const full=p.label,short=full.split(' ')[0],lab=[...full].length*2.9<=dw+2?full:short;
       g+=`<text x="${it.x+(lab===short?dw/2:1)}" y="${it.y+dh+3.8}" font-size="${lab===short?4:3.2}" fill="#555" font-family="${FONT}"${lab===short?' text-anchor="middle"':''}>${esc(lab)}</text>`}
-    const leg1=`${name} 도안 · ${Math.round(scale*100)}%${Math.abs(scale-1)<.001?' (실물 크기)':''} · ✂ 실선 자르기 · 점선 접기 · 회색 풀칠${tot>1?` · ${i+1}/${tot}장`:''}`;
+    const leg1=`${name} 도안 · ${matName(pr.bmat||'plastic')} · ${Math.round(scale*100)}%${Math.abs(scale-1)<.001?' (실물 크기)':''} · ✂ 실선 자르기 · 점선 접기 · 회색 풀칠${tot>1?` · ${i+1}/${tot}장`:''}`;
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${L.PWx}mm" height="${L.PHx}mm" viewBox="0 0 ${L.PWx} ${L.PHx}"><rect width="${L.PWx}" height="${L.PHx}" fill="#fff"/>${g}<text x="2" y="${L.PHx-7}" font-size="3.2" fill="#666" font-family="${FONT}">${leg1}</text><text x="2" y="${L.PHx-2.5}" font-size="3.2" fill="#666" font-family="${FONT}">${B.order}</text></svg>`});
   return{pages,land,count:tot,mode}}
 function showcasePage(pr,shot){const cnt=Object.values(pr.faces).reduce((a,f)=>a+f.length,0),d=new Date(pr.updated||Date.now());
@@ -1403,7 +1920,7 @@ function showcasePage(pr,shot){const cnt=Object.values(pr.faces).reduce((a,f)=>a
 function snap3D(){try{if(!T3)return null;const src=T3.ren.domElement,c=document.createElement('canvas');c.width=src.width;c.height=src.height;const x=c.getContext('2d');
   const g=x.createRadialGradient(c.width/2,c.height*.4,10,c.width/2,c.height/2,c.width*.7);g.addColorStop(0,'#ffffff');g.addColorStop(1,'#f3ece2');x.fillStyle=g;x.fillRect(0,0,c.width,c.height);x.drawImage(src,0,0);return c.toDataURL('image/jpeg',.88)}catch(e){return null}}
 function pgCSS(land){const w=land?277:190,h=land?190:277;return `@page{size:A4 ${land?'landscape':'portrait'};margin:10mm}.pg{width:${w}mm;height:${h}mm;overflow:hidden;break-after:page;page-break-after:always}.pg:last-child{break-after:auto;page-break-after:auto}.pg>svg{width:${w}mm;height:${h}mm;display:block}`}
-function printHTML(pages,title,land){return `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>${esc(title)}</title><link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet"><style>body{margin:0;font-family:Jua,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}${pgCSS(land)}@media screen{body{background:#e9e4dc;padding:10px}.pg{background:#fff;margin:0 auto 14px;box-shadow:0 2px 10px #0003}.tip{max-width:190mm;margin:0 auto 12px;font-size:18px}}@media print{.tip{display:none}}</style></head><body><div class="tip">🖨️ 인쇄 창이 자동으로 열려요. 안 열리면 Ctrl+P (맥은 ⌘+P)를 눌러 주세요. 용지는 A4 ${land?'<b>가로</b>':'세로'}, 배율은 '실제 크기(100%)'로 해 주세요.</div>${pages.map(p=>`<div class="pg">${p}</div>`).join('')}<script>window.addEventListener('load',()=>setTimeout(()=>window.print(),600))<\/script></body></html>`}
+function printHTML(pages,title,land){return `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>${esc(title)}</title><link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet"><style>body{margin:0;font-family:Jua,sans-serif}${pgCSS(land)}@media screen{body{background:#e9e4dc;padding:10px}.pg{background:#fff;margin:0 auto 14px;box-shadow:0 2px 10px #0003}.tip{max-width:190mm;margin:0 auto 12px;font-size:18px}}@media print{.tip{display:none}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body><div class="tip">🖨️ 인쇄 창이 자동으로 열려요. 안 열리면 Ctrl+P (맥은 ⌘+P)를 눌러 주세요. 용지는 A4 ${land?'<b>가로</b>':'세로'}, 배율은 '실제 크기(100%)'로 해 주세요.</div>${pages.map(p=>`<div class="pg">${p}</div>`).join('')}<script>window.addEventListener('load',()=>setTimeout(()=>window.print(),600))<\/script></body></html>`}
 function widenPr(p){const q=clone(p),D=Math.max(p.d,15),k=D/p.d;if(k<=1)return q;q.d=D;
   ['left','right'].forEach(f=>(q.faces[f]||[]).forEach(t=>{t.x*=k}));['top','bottom'].forEach(f=>(q.faces[f]||[]).forEach(t=>{t.y*=k}));return q}
 function printDialog(pr0,kind,wide){const pr=wide?widenPr(pr0):pr0;const shot=kind==='show'?snap3D():null;let S=null,mode='real';
@@ -1421,6 +1938,7 @@ function printDialog(pr0,kind,wide){const pr=wide?widenPr(pr0):pr0;const shot=ki
     $('#box').innerHTML=`<h2>${kind==='show'?'🖨️ 완성본 인쇄':'✂️ 도안 인쇄'} — ${esc(pr.name||'작품')}</h2>
       ${kind==='net'?`<div class="cats">${opts.map(([k,n])=>`<button data-pm="${k}" class="${mode===k?'on':''}">${n}</button>`).join('')}</div>
         ${thin?`<div class="fine"><span class="fl">📐 옆면 넓게</span><button data-wd="0" style="${wide?'':'background:#ffe1cf'}">실물 두께 (${r1(pr0.d*sc)}mm)</button><button data-wd="1" style="${wide?'background:#ffe1cf':''}">옆면 넓게 (${r1(Math.max(pr0.d,15)*sc)}mm)</button><div class="fsz">옆면 띠가 좁아 접기 힘들면 '옆면 넓게'를 눌러요. 앞·뒷면 크기는 그대로고, 두께만 도톰해져요.</div></div>`:''}
+        <div class="fine"><span class="fl">✨ 도안 질감</span><button data-pr="1" style="${PRINT_REAL?'background:#ffe1cf':''}">🎯 화면이랑 똑같이 (추천)</button><button data-pr="0" style="${!PRINT_REAL?'background:#ffe1cf':''}">📐 깔끔 기본 도안</button><div class="fsz">'화면이랑 똑같이'는 꾸미기 화면에서 보던 색·광택·버튼 음영 그대로 인쇄돼요.</div></div>
         <div class="fine"><span class="fl">🎚️ 배율 직접 정하기</span><button data-st="-5">−5</button><button data-st="-1">−1</button><span class="pctbox"><input id="pctIn" type="number" inputmode="numeric" min="30" max="${Math.floor(cmax*100)}" value="${cp}">%</span><button data-st="1">+1</button><button data-st="5">+5</button>${pr0.netPct?`<button data-st="reset" class="rs">↺ 실물 크기로</button>`:''}
           <div class="fsz">인쇄되는 크기: 가로 <b>${r1(pr.w*sc)}</b> × 세로 <b>${r1(pr.h*sc)}</b> × 두께 <b>${r1(pr.d*sc)}</b> mm <span>(실물 ${pr0.w}×${pr0.h}×${pr0.d} mm · 가장 크게 ${Math.floor(cmax*100)}%까지)</span></div></div>
         <div class="legend">${note}<br>지금 고른 것: A4 ${res.land?'<b>가로</b>':'세로'} <b>${res.pages.length}장</b> · ${res.mode==='tray'?'조각 2개 (앞+옆면 / 뒤)':'조각 6개 (앞 / 뒤 / 옆면 4개)'}<br>✂ 실선은 자르고, 점선은 접고, 회색 날개에 풀칠해요. 조각마다 번호와 붙이는 곳이 적혀 있어요. 두꺼운 종이에 뽑으면 튼튼해요.</div>`
@@ -1429,6 +1947,7 @@ function printDialog(pr0,kind,wide){const pr=wide?widenPr(pr0):pr0;const shot=ki
       <div class="row"><button id="prC">닫기</button><button class="go" id="prGo">${DL?'📥 인쇄용 파일 받기':'🖨️ 인쇄하기'}</button></div>
       <div class="legend">인쇄 창에서 배율은 꼭 <b>'실제 크기(100%)'</b>${res.land?', 용지 방향은 <b>가로</b>':''}로 해 주세요.${DL?' 받은 파일을 열면 인쇄 창이 바로 떠요.':''}</div>`;
     $('#box').querySelectorAll('[data-wd]').forEach(b=>b.onclick=()=>{sfx.pop();printDialog(pr0,kind,b.dataset.wd==='1')});
+    $('#box').querySelectorAll('[data-pr]').forEach(b=>b.onclick=()=>{PRINT_REAL=b.dataset.pr==='1';sfx.pop();draw()});
     $('#box').querySelectorAll('[data-pm]').forEach(b=>b.onclick=()=>{mode=b.dataset.pm;sfx.pop();draw()});
     $('#box').querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{sfx.pop();if(b.dataset.st==='reset'){delete pr0.netPct;delete S.sc.custom;saveSoon();mode='real';draw();return}setCustom(cp+ +b.dataset.st)});
     const pi=$('#pctIn');if(pi){pi.onchange=()=>{const v=parseFloat(pi.value);if(isFinite(v))setCustom(v);else draw()};pi.onkeydown=e=>{if(e.key==='Enter')pi.blur()}}
@@ -1436,13 +1955,12 @@ function printDialog(pr0,kind,wide){const pr=wide?widenPr(pr0):pr0;const shot=ki
     $('#prGo').onclick=()=>doPrint(res.pages,`${pr.name||'작품'} ${kind==='show'?'완성본':'도안'}`,res.land)};
   draw();$('#ov').classList.add('show');say(kind==='show'?'완성본 인쇄':'도안 인쇄')}
 function closeOv(){$('#ov').classList.remove('show');$('#box').className='box'}
-let PRN=0;function uniqIds(s,tag){return s.replace(/\bid="([^"]+)"/g,(m,a)=>`id="${a}_${tag}"`).replace(/url\(#([^)]+)\)/g,(m,a)=>`url(#${a}_${tag})`).replace(/href="#([^"]+)"/g,(m,a)=>`href="#${a}_${tag}"`)}
-async function doPrint(pages,title,land){pages=pages.map((p,i)=>uniqIds(p,'pr'+(++PRN)+'_'+i));
+async function doPrint(pages,title,land){
   if(DL){try{await DL.save({filename:`${title.replace(/[\\/:*?"<>|]/g,'')}.html`,data:printHTML(pages,title,land)});toast('받았어요! 파일을 열면 인쇄 창이 떠요');sfx.yay()}catch(e){if(!e||e.code!=='declined')toast('파일을 받지 못했어요. 진서용 파일에서 인쇄해 주세요')}return}
   let framed=false;try{framed=window.self!==window.top}catch(e){framed=true}
   if(framed){toast('여기서는 인쇄가 막혀 있어요. 진서용 파일에서 인쇄해 주세요');return}
   let st=$('#pgStyle');if(!st){st=document.createElement('style');st.id='pgStyle';document.head.appendChild(st)}st.textContent=`@media print{${pgCSS(land)}}`;
-  $('#printArea').innerHTML=pages.map(p=>`<div class="pg">${p}</div>`).join('');setTimeout(()=>{try{window.print()}catch(e){}},250)}
+  $('#printArea').innerHTML=pages.map(p=>`<div class="pg">${p}</div>`).join('').replace(/ id="([^"]+)"/g,' id="$1-pr"').replace(/url\(#([^)]+)\)/g,'url(#$1-pr)');setTimeout(()=>{try{window.print()}catch(e){}},250)}
 
 /* ================= 선생님 모드 ================= */
 let TEACHER=false;
